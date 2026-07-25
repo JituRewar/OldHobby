@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Plus, Edit, ExternalLink, Package } from 'lucide-react';
 import ProductTableActions from './product-table-actions';
+import { StockQuickEdit } from '@/components/admin/stock-quick-edit';
 
 type SearchParams = {
   q?: string;
@@ -107,15 +108,13 @@ export default async function AdminProductsPage({
                     <th className="px-4 py-3 font-semibold">Product</th>
                     <th className="px-4 py-3 font-semibold">Category</th>
                     <th className="px-4 py-3 font-semibold">Price</th>
-                    <th className="px-4 py-3 font-semibold">Stock</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold">Inventory & Status</th>
                     <th className="px-4 py-3 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {products.map((product) => {
                     const primaryImage = product.images[0]?.url || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?q=80&w=300&auto=format&fit=crop';
-                    const isLowStock = product.stockQuantity <= 5 && product.status === 'PUBLISHED';
 
                     return (
                       <tr key={product.id} className="hover:bg-muted/30 transition-colors">
@@ -155,33 +154,13 @@ export default async function AdminProductsPage({
                           )}
                         </td>
 
-                        {/* Stock */}
+                        {/* Stock & Status Controls */}
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <span className={`font-semibold ${isLowStock ? 'text-amber-600' : 'text-foreground'}`}>
-                              {product.stockQuantity}
-                            </span>
-                            {isLowStock && (
-                              <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-600">
-                                Low Stock
-                              </span>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* Status */}
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                              product.status === 'PUBLISHED'
-                                ? 'bg-emerald-500/10 text-emerald-600'
-                                : product.status === 'DRAFT'
-                                ? 'bg-amber-500/10 text-amber-600'
-                                : 'bg-muted text-muted-foreground'
-                            }`}
-                          >
-                            {product.status}
-                          </span>
+                          <StockQuickEdit
+                            productId={product.id}
+                            initialStock={product.stockQuantity}
+                            initialStatus={product.status}
+                          />
                         </td>
 
                         {/* Actions */}

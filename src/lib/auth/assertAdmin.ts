@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 
 const getAdminWhitelist = () => {
-  return (process.env.ADMIN_WHITELIST_EMAILS ?? 'admin@oldhobby.com,partner@oldhobby.com')
+  return (process.env.ADMIN_WHITELIST_EMAILS ?? 'jiturewar9@gmail.com')
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);

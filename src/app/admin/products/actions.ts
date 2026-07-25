@@ -92,7 +92,7 @@ export async function createProduct(formData: FormData) {
         action: 'PRODUCT_CREATED',
         entityType: 'Product',
         entityId: product.id,
-        summary: `Created product "${product.title}" (${product.sku}) - Base Price: ${product.basePrice}`,
+        summary: `Created product "${product.title}" (${product.sku}) - Base Price: $${product.basePrice}`,
       },
     });
 
@@ -148,7 +148,6 @@ export async function updateProduct(productId: string, formData: FormData) {
   const slug = slugify(data.title);
 
   try {
-    // Delete existing images & replace with updated set
     await prisma.productImage.deleteMany({
       where: { productId },
     });
@@ -176,7 +175,6 @@ export async function updateProduct(productId: string, formData: FormData) {
       },
     });
 
-    // Write to AuditLog
     await prisma.auditLog.create({
       data: {
         actorEmail,
@@ -187,7 +185,6 @@ export async function updateProduct(productId: string, formData: FormData) {
       },
     });
 
-    // Revalidate caches
     revalidateTag('products');
     revalidatePath('/products');
     revalidatePath(`/products/${slug}`);
@@ -198,6 +195,74 @@ export async function updateProduct(productId: string, formData: FormData) {
     return { success: true, productId: product.id, slug };
   } catch (error: any) {
     return { success: false, error: error?.message || 'Failed to update product.' };
+  }
+}
+
+export async function updateStock(productId: string, newQuantity: number) {
+  const actorEmail = await assertAdmin();
+
+  if (newQuantity < 0) {
+    return { success: false, error: 'Stock cannot be negative.' };
+  }
+
+  try {
+    const product = await prisma.product.update({
+      where: { id: productId },
+      data: { stockQuantity: newQuantity },
+      select: { slug: true, title: true },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        actorEmail,
+        action: 'STOCK_UPDATED',
+        entityType: 'Product',
+        entityId: productId,
+        summary: `Updated stock quantity for "${product.title}" to ${newQuantity} units`,
+      },
+    });
+
+    revalidateTag('products');
+    revalidatePath('/products');
+    revalidatePath(`/products/${product.slug}`);
+    revalidatePath('/admin/products');
+    revalidatePath('/admin');
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Failed to update stock.' };
+  }
+}
+
+export async function toggleProductStatus(productId: string, newStatus: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED') {
+  const actorEmail = await assertAdmin();
+
+  try {
+    const product = await prisma.product.update({
+      where: { id: productId },
+      data: { status: newStatus },
+      select: { slug: true, title: true },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        actorEmail,
+        action: 'STATUS_TOGGLED',
+        entityType: 'Product',
+        entityId: productId,
+        summary: `Changed status of "${product.title}" to ${newStatus}`,
+      },
+    });
+
+    revalidateTag('products');
+    revalidatePath('/products');
+    revalidatePath(`/products/${product.slug}`);
+    revalidatePath('/admin/products');
+    revalidatePath('/admin');
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Failed to toggle status.' };
   }
 }
 
@@ -225,6 +290,7 @@ export async function archiveProduct(productId: string) {
     revalidatePath('/products');
     revalidatePath(`/products/${product.slug}`);
     revalidatePath('/admin/products');
+    revalidatePath('/admin');
 
     return { success: true };
   } catch (error: any) {
@@ -241,7 +307,6 @@ export async function deleteProduct(productId: string) {
     });
 
     if (orderItemsCount > 0) {
-      // Product was previously ordered; archive instead to preserve financial history
       return archiveProduct(productId);
     }
 
@@ -263,6 +328,7 @@ export async function deleteProduct(productId: string) {
     revalidateTag('products');
     revalidatePath('/products');
     revalidatePath('/admin/products');
+    revalidatePath('/admin');
 
     return { success: true };
   } catch (error: any) {
@@ -274,8 +340,8 @@ export async function getUploadSignature() {
   await assertAdmin();
 
   const timestamp = Math.round(Date.now() / 1000);
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || 'demo';
-  const apiKey = process.env.CLOUDINARY_API_KEY || '123456789';
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || 'dhnipqxa';
+  const apiKey = process.env.CLOUDINARY_API_KEY || '223427882615688';
   const folder = 'oldhobby/products';
 
   return {
