@@ -17,6 +17,33 @@ const config: Config = {
       },
     },
     extend: {
+      fontFamily: {
+        satoshi: ["var(--font-satoshi)", "sans-serif"],
+      },
+      fontSize: {
+        "token-xs": "var(--font-size-xs)",
+        "token-sm": "var(--font-size-sm)",
+        "token-md": "var(--font-size-md)",
+        "token-lg": "var(--font-size-lg)",
+        "token-xl": "var(--font-size-xl)",
+        "token-2xl": "var(--font-size-2xl)",
+        "token-3xl": "var(--font-size-3xl)",
+        "token-4xl": "var(--font-size-4xl)",
+      },
+      borderRadius: {
+        "token-xs": "var(--radius-xs)",
+        "token-sm": "var(--radius-sm)",
+        "token-md": "var(--radius-md)",
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        "token-1": "var(--shadow-1)",
+        "token-2": "var(--shadow-2)",
+        "token-3": "var(--shadow-3)",
+        "token-4": "var(--shadow-4)",
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -51,11 +78,6 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-      },
-      borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
         "accordion-down": {

@@ -1,77 +1,154 @@
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 35 25% 98%;
-    --foreground: 24 10% 10%;
+    /* Main Font Stack */
+    --font-satoshi: 'Satoshi', sans-serif;
 
-    --card: 0 0% 100%;
-    --card-foreground: 24 10% 10%;
+    /* Base Font Specs */
+    --font-size-base: 16px;
+    --font-weight-base: 400;
+    --font-line-height-base: 24px;
 
-    --popover: 35 25% 98%;
-    --popover-foreground: 24 10% 10%;
+    /* Typography Scale Tokens */
+    --font-size-xs: 10px;
+    --font-size-sm: 11px;
+    --font-size-md: 12px;
+    --font-size-lg: 14px;
+    --font-size-xl: 16px;
+    --font-size-2xl: 18px;
+    --font-size-3xl: 24px;
+    --font-size-4xl: 30px;
 
-    --primary: 24 75% 35%;
-    --primary-foreground: 35 25% 98%;
+    /* Semantic Color Palette Tokens */
+    --color-text-primary: #0f172a;
+    --color-text-secondary: #ffffff;
+    --color-text-tertiary: #64748b;
+    --color-text-inverse: #94a3b8;
+    --color-surface-base: #000000;
+    --color-surface-raised: #f8fafc;
+    --color-surface-strong: #020617;
+    --color-border-default: #e5e7eb;
+    --color-border-muted: #f3f4f6;
 
-    --secondary: 35 15% 90%;
-    --secondary-foreground: 24 10% 15%;
+    /* Spacing Scale Tokens */
+    --space-1: 8px;
+    --space-2: 16px;
+    --space-3: 20px;
+    --space-4: 24px;
+    --space-5: 32px;
+    --space-6: 48px;
+    --space-7: 56px;
+    --space-8: 64px;
 
-    --muted: 35 15% 92%;
-    --muted-foreground: 24 8% 45%;
+    /* Radius Tokens */
+    --radius-xs: 24px;
+    --radius-sm: 32px;
+    --radius-md: 48px;
 
-    --accent: 35 30% 90%;
-    --accent-foreground: 24 75% 30%;
+    /* Shadow Tokens */
+    --shadow-1: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+    --shadow-2: 0px 20px 50px 0px rgba(0, 0, 0, 0.05);
+    --shadow-3: 0px 25px 50px -12px rgba(0, 0, 0, 0.25);
+    --shadow-4: 0px 20px 25px -5px rgba(0, 0, 0, 0.1), 0px 8px 10px -6px rgba(0, 0, 0, 0.1);
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
+    /* Motion Tokens */
+    --motion-instant: 150ms;
 
-    --border: 35 15% 85%;
-    --input: 35 15% 85%;
-    --ring: 24 75% 35%;
-
-    --radius: 0.5rem;
-  }
-
-  .dark {
-    --background: 24 10% 10%;
-    --foreground: 35 25% 98%;
-
-    --card: 24 10% 14%;
-    --card-foreground: 35 25% 98%;
-
-    --popover: 24 10% 12%;
-    --popover-foreground: 35 25% 98%;
-
-    --primary: 24 75% 45%;
-    --primary-foreground: 35 25% 98%;
-
-    --secondary: 24 10% 20%;
-    --secondary-foreground: 35 25% 98%;
-
-    --muted: 24 10% 20%;
-    --muted-foreground: 35 15% 65%;
-
-    --accent: 24 20% 25%;
-    --accent-foreground: 35 25% 98%;
-
+    /* Shadcn Compatible Mapping */
+    --background: 0 0% 0%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 4%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 4%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-
-    --border: 24 10% 22%;
-    --input: 24 10% 22%;
-    --ring: 24 75% 45%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+    --radius: 1.5rem;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    font-family: var(--font-satoshi), sans-serif;
+    box-sizing: border-box;
   }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    background-color: var(--color-surface-strong);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-base);
+    line-height: var(--font-line-height-base);
+    font-weight: var(--font-weight-base);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Accessibility WCAG 2.2 AA Focus-Visible Rules */
+  :focus-visible {
+    outline: 2px solid #38bdf8 !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25) !important;
   }
 }
+
+/* SVGator Micro-Animation Utilities */
+@keyframes svgatorDash {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  50% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes svgatorPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes svgatorRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-svgator-dash {
+  stroke-dasharray: 100;
+  animation: svgatorDash 3s ease-in-out infinite;
+}
+
+.animate-svgator-pulse {
+  animation: svgatorPulse 2.5s ease-in-out infinite;
+}
+
+.animate-svgator-spin {
+  animation: svgatorRotate 8s linear infinite;
+}
+
