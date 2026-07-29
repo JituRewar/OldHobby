@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useCartStore } from '@/lib/store/cart-store';
 import { createOrder } from './actions';
+import { validateCoupon } from '@/app/admin/coupons/actions';
 import { formatPrice } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldCheck, Truck, Lock, User, MapPin } from 'lucide-react';
+import { ShieldCheck, Truck, Lock, User, MapPin, Tag } from 'lucide-react';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -28,9 +29,29 @@ export default function CheckoutPage() {
     return <div className="h-64 rounded-3xl bg-card border border-border animate-pulse" />;
   }
 
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
+
   const currentSubtotal = subtotal();
-  const shippingEstimate = currentSubtotal >= 150 || currentSubtotal === 0 ? 0 : 15;
-  const total = currentSubtotal + shippingEstimate;
+  const shippingEstimate = currentSubtotal >= 150 || currentSubtotal === 0 || appliedCoupon?.code === 'FREESHIP' ? 0 : 15;
+  const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const total = Math.max(0, currentSubtotal + shippingEstimate - discountAmount);
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode) return;
+    setCouponError('');
+    setCouponLoading(true);
+    const res = await validateCoupon(couponCode, currentSubtotal);
+    setCouponLoading(false);
+    if (!res.success || !res.code || res.discountAmount === undefined) {
+      setCouponError(res.error || 'Invalid coupon.');
+      setAppliedCoupon(null);
+    } else {
+      setAppliedCoupon({ code: res.code, discountAmount: res.discountAmount });
+    }
+  };
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +68,9 @@ export default function CheckoutPage() {
     formData.append('guestName', guestName);
     formData.append('guestEmail', guestEmail);
     formData.append('shippingAddress', shippingAddress);
+    if (appliedCoupon) {
+      formData.append('couponCode', appliedCoupon.code);
+    }
     formData.append(
       'items',
       JSON.stringify(
@@ -81,7 +105,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
+    <div className="space-y-8 max-w-5xl mx-auto pt-28 pb-16 px-4 md:px-6 font-body">
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Secure Checkout</h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -193,6 +217,38 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
+              {/* Promo Coupon Box */}
+              <div className="border-t border-border pt-3 space-y-2">
+                <label className="block text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <Tag className="h-3.5 w-3.5 text-primary" /> Promo / Discount Coupon
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="ENTER CODE"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    className="flex-1 h-9 px-3 rounded-lg border border-input bg-background text-xs font-mono font-bold uppercase focus:ring-2 focus:ring-primary"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleApplyCoupon}
+                    disabled={couponLoading || !couponCode}
+                    className="h-9 text-xs font-bold px-3 shrink-0"
+                  >
+                    {couponLoading ? '...' : 'Apply'}
+                  </Button>
+                </div>
+                {couponError && <p className="text-[11px] font-bold text-destructive">{couponError}</p>}
+                {appliedCoupon && (
+                  <p className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                    ✓ Coupon "{appliedCoupon.code}" applied successfully!
+                  </p>
+                )}
+              </div>
+
               <div className="border-t border-border pt-3 space-y-1.5 text-xs">
                 <div className="flex justify-between text-muted-foreground">
                   <span>Subtotal</span>
@@ -204,6 +260,12 @@ export default function CheckoutPage() {
                     {shippingEstimate === 0 ? <span className="text-emerald-600 font-bold">FREE</span> : formatPrice(shippingEstimate)}
                   </span>
                 </div>
+                {appliedCoupon && (
+                  <div className="flex justify-between text-emerald-600 font-extrabold">
+                    <span>Discount ({appliedCoupon.code})</span>
+                    <span>-{formatPrice(appliedCoupon.discountAmount)}</span>
+                  </div>
+                )}
                 <div className="border-t border-border pt-2 flex justify-between text-base font-extrabold text-foreground">
                   <span>Total Due</span>
                   <span className="text-primary">{formatPrice(total)}</span>

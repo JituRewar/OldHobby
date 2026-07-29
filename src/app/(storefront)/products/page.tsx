@@ -1,110 +1,140 @@
-import { Suspense } from 'react';
+import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { ProductCard } from '@/components/storefront/product-card';
-import { CatalogFilterBar } from '@/components/storefront/catalog-filter-bar';
-import { IconsaxBag } from '@/components/ui/iconsax';
+import { CatalogProductCard } from '@/components/storefront/catalog-product-card';
+
+export const revalidate = 60;
 
 type SearchParams = {
   category?: string;
-  minPrice?: string;
-  maxPrice?: string;
-  stock?: 'in' | 'out';
-  sort?: 'newest' | 'price_asc' | 'price_desc';
-  page?: string;
 };
 
-export default async function ProductsCatalogPage({
+export default async function ProductCatalogPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const page = Number(params.page ?? '1');
-  const pageSize = 24;
+  const activeCategorySlug = params.category;
 
-  const where = {
-    status: 'PUBLISHED' as const,
-    ...(params.category && { category: { slug: params.category } }),
-    ...(params.stock === 'in' && { stockQuantity: { gt: 0 } }),
-    ...(params.stock === 'out' && { stockQuantity: { equals: 0 } }),
-    ...((params.minPrice || params.maxPrice) && {
-      basePrice: {
-        ...(params.minPrice && { gte: Number(params.minPrice) }),
-        ...(params.maxPrice && { lte: Number(params.maxPrice) }),
-      },
-    }),
-  };
+  let dbCategories: any[] = [];
+  let dbProducts: any[] = [];
 
-  const orderBy =
-    params.sort === 'price_asc'
-      ? { basePrice: 'asc' as const }
-      : params.sort === 'price_desc'
-      ? { basePrice: 'desc' as const }
-      : { createdAt: 'desc' as const };
+  try {
+    const [fetchedCategories, fetchedProducts] = await Promise.all([
+      prisma.category.findMany({
+        orderBy: { name: 'asc' },
+      }),
+      prisma.product.findMany({
+        where: {
+          status: 'PUBLISHED',
+          ...(activeCategorySlug ? { category: { slug: activeCategorySlug } } : {}),
+        },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          category: true,
+          images: { orderBy: { displayOrder: 'asc' } },
+        },
+      }),
+    ]);
 
-  const [products, total, categories] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      orderBy,
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      include: {
-        category: true,
-        images: { orderBy: { displayOrder: 'asc' } },
-      },
-    }),
-    prisma.product.count({ where }),
-    prisma.category.findMany({ orderBy: { name: 'asc' } }),
-  ]);
+    dbCategories = fetchedCategories;
+    dbProducts = fetchedProducts;
+  } catch (error) {
+    console.error('Error fetching catalog data:', error);
+  }
 
-  const formattedProducts = products.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    basePrice: Number(p.basePrice),
-    discountPrice: p.discountPrice ? Number(p.discountPrice) : null,
-    stockQuantity: p.stockQuantity,
-    isFeatured: p.isFeatured,
-    category: p.category ? { name: p.category.name, slug: p.category.slug } : null,
-    images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
-  }));
+  // Active Category Name calculation
+  const activeCategoryObj = dbCategories.find((c) => c.slug === activeCategorySlug);
+  const catalogTitle = activeCategoryObj ? activeCategoryObj.name : 'Shop All';
 
   return (
-    <div className="space-y-8 font-satoshi">
-      <div>
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-black tracking-tight text-white">Product Catalog</h1>
-          <span className="text-xs font-extrabold text-sky-400 bg-sky-500/10 px-3 py-1.5 rounded-full border border-sky-500/30">
-            {total} {total === 1 ? 'Listing' : 'Listings'} Found
-          </span>
+    <main className="max-w-container-max mx-auto px-6 md:px-margin-desktop flex flex-col md:flex-row min-h-screen pt-28 pb-32 font-body text-on-background">
+      {/* SideNavBar Categories */}
+      <aside className="hidden md:flex flex-col gap-6 py-10 h-full w-64 pr-gutter sticky top-24 shrink-0">
+        <div className="mb-4">
+          <h2 className="font-display text-2xl text-primary mb-1 font-normal">Categories</h2>
+          <p className="font-label text-xs text-secondary uppercase tracking-widest">Curated Selection</p>
         </div>
-        <p className="text-xs text-slate-400 mt-1">
-          Explore our complete collection of inspected vintage gear and rare collectibles.
-        </p>
-      </div>
 
-      <Suspense fallback={<div className="h-16 rounded-[20px] bg-slate-900 animate-pulse border border-slate-800" />}>
-        <CatalogFilterBar categories={categories} />
-      </Suspense>
+        <ul className="flex flex-col gap-5 font-label text-sm">
+          <li>
+            <Link
+              href="/products"
+              className={`transition-all cursor-pointer ${
+                !activeCategorySlug
+                  ? 'font-bold text-primary underline underline-offset-8'
+                  : 'text-secondary hover:text-primary'
+              }`}
+            >
+              All T-Shirts
+            </Link>
+          </li>
+          {dbCategories.map((cat) => {
+            const isActive = activeCategorySlug === cat.slug;
+            return (
+              <li key={cat.id}>
+                <Link
+                  href={`/products?category=${cat.slug}`}
+                  className={`transition-all cursor-pointer ${
+                    isActive
+                      ? 'font-bold text-primary underline underline-offset-8'
+                      : 'text-secondary hover:text-primary'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
 
-      {formattedProducts.length === 0 ? (
-        <div className="rounded-[32px] border border-dashed border-slate-800 p-12 text-center space-y-4 bg-slate-950/60 my-8">
-          <div className="mx-auto h-14 w-14 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500">
-            <IconsaxBag size={28} />
-          </div>
-          <h3 className="font-extrabold text-lg text-white">No Products Found</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            No published products matched your active category or availability filters. Try resetting your filter criteria.
+      {/* Product Grid Section */}
+      <section className="flex-1 py-10 md:pl-gutter">
+        <div className="flex justify-between items-baseline mb-12 border-b border-primary/10 pb-6">
+          <h1 className="font-display text-3xl md:text-5xl text-primary font-normal">{catalogTitle}</h1>
+          <p className="font-label text-xs uppercase tracking-widest text-secondary">
+            Showing {dbProducts.length} {dbProducts.length === 1 ? 'product' : 'products'}
           </p>
         </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {formattedProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
-    </div>
+
+        {dbProducts.length === 0 ? (
+          <div className="py-20 text-center space-y-4 bg-surface-container-low border border-primary/5 p-12">
+            <span className="material-symbols-outlined !text-4xl text-secondary/40">inventory_2</span>
+            <h3 className="font-display text-2xl text-primary">No Products Found</h3>
+            <p className="font-body text-xs text-secondary max-w-sm mx-auto">
+              There are no published products in this category yet. Check back soon!
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/products"
+                className="font-label text-[11px] uppercase tracking-widest text-accent border-b border-accent pb-1"
+              >
+                View All T-Shirts
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-16 gap-x-gutter">
+            {dbProducts.map((product) => (
+              <CatalogProductCard
+                key={product.id}
+                product={{
+                  id: product.id,
+                  slug: product.slug,
+                  title: product.title,
+                  basePrice: Number(product.basePrice),
+                  discountPrice: product.discountPrice ? Number(product.discountPrice) : null,
+                  stockQuantity: product.stockQuantity,
+                  isFeatured: product.isFeatured,
+                  category: product.category ? { name: product.category.name, slug: product.category.slug } : null,
+                  images: product.images.map((img: any) => ({ url: img.url })),
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
   );
 }
-

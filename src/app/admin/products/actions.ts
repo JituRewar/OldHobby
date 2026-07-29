@@ -98,6 +98,7 @@ export async function createProduct(formData: FormData) {
 
     // Revalidate storefront and admin caches
     revalidateTag('products');
+    revalidatePath('/');
     revalidatePath('/products');
     revalidatePath(`/products/${slug}`);
     revalidatePath('/admin/products');
@@ -186,6 +187,7 @@ export async function updateProduct(productId: string, formData: FormData) {
     });
 
     revalidateTag('products');
+    revalidatePath('/');
     revalidatePath('/products');
     revalidatePath(`/products/${slug}`);
     revalidatePath('/admin/products');

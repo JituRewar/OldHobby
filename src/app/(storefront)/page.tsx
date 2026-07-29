@@ -1,186 +1,309 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { prisma } from '@/lib/prisma';
-import { ProductCard } from '@/components/storefront/product-card';
-import { Button } from '@/components/ui/button';
-import {
-  IconsaxCamera,
-  IconsaxGamepad,
-  IconsaxDisc,
-  IconsaxMusic,
-  IconsaxSparkles,
-  IconsaxShieldCheck,
-} from '@/components/ui/iconsax';
-import { SVGatorAuthenticityBadge, SVGatorSyncPulseRing } from '@/components/ui/animated-svg';
-import { ArrowRight } from 'lucide-react';
+import { LandingAnimations } from '@/components/storefront/landing-animations';
+import { LandingQuickAdd } from '@/components/storefront/landing-quick-add';
+import { NewsletterForm } from '@/components/storefront/newsletter-form';
+
+export const revalidate = 60;
 
 export default async function StorefrontHomePage() {
-  // Query published featured products
-  let featuredProducts = await prisma.product.findMany({
-    where: {
-      status: 'PUBLISHED',
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 8,
-    include: {
-      category: true,
-      images: { orderBy: { displayOrder: 'asc' } },
-    },
-  });
+  let dbProducts: any[] = [];
+  let dbCategories: any[] = [];
 
-  // Convert Decimal types for client props
-  const formattedProducts = featuredProducts.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    basePrice: Number(p.basePrice),
-    discountPrice: p.discountPrice ? Number(p.discountPrice) : null,
-    stockQuantity: p.stockQuantity,
-    isFeatured: p.isFeatured,
-    category: p.category ? { name: p.category.name, slug: p.category.slug } : null,
-    images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
-  }));
+  try {
+    const [fetchedProducts, fetchedCategories] = await Promise.all([
+      prisma.product.findMany({
+        where: { status: 'PUBLISHED' },
+        orderBy: { createdAt: 'desc' },
+        take: 8,
+        include: {
+          category: true,
+          images: { orderBy: { displayOrder: 'asc' } },
+        },
+      }),
+      prisma.category.findMany({
+        orderBy: { name: 'asc' },
+        take: 3,
+      }),
+    ]);
 
-  const categories = [
-    { name: 'Vintage Cameras', slug: 'vintage-cameras', icon: IconsaxCamera, count: '35mm, SLR, Rangefinders' },
-    { name: 'Retro Gaming', slug: 'retro-gaming', icon: IconsaxGamepad, count: '16-Bit Consoles & Handhelds' },
-    { name: 'Vinyl Records', slug: 'vinyl-records', icon: IconsaxDisc, count: 'Audiophile Pressings & Decks' },
-    { name: 'Antique Instruments', slug: 'antique-instruments', icon: IconsaxMusic, count: 'Acoustic & Rare Strings' },
+    dbProducts = fetchedProducts;
+    dbCategories = fetchedCategories;
+  } catch (error) {
+    console.error('Error querying database for storefront home:', error);
+  }
+
+  // Curated category items fallback if database categories not yet seeded
+  const fitCategories = dbCategories.length >= 3 ? dbCategories : [
+    {
+      name: 'Boxy',
+      slug: 'heavyweight-crewneck',
+      img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD9IL0sS6_ldSqdJsu2a-eeTPiFFcvQJaoSXhRpa_sBw2xOYJWvXx4T40Sm0FU3ZnyLkSwIsGSwguBmaa7Udy_vLk8UdRW4f3HkGVFeBn568a-cK8sUU2b0t9Mb0hUTvR8UajHmY89O-lDjKsaedfRvD80dzo6rsO3Jgb3EjdEEd9EvNVEhFD7I0cm-6onYfl5RhBbUvTPahaSq8x7ovcQdmTFXPjIarR2g8czo_eAutdxdBsgrbTRULCu2gIV45lE0A37OObPNJpc',
+    },
+    {
+      name: 'Regular',
+      slug: 'plain-tees',
+      img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCu_wm2zeLvKQR4zweK7kfdmOqAwgSSC-KeaApj8Y3s3aeDYAVYkBnGFtcZoYnkXpiPnM-Z_MtOcKNiTUYRkMxOXMT635PMddK9R02TC92eSTytyCJA7eZ3AJeyJs-LkiiX0wpynt2R_owGqtGy1giy-oEJzqGaxyzoxMjAEGLj_sPHVEZX_wYjfRuWwFz3Bo82kuLYQnG9Ct2wAOXTVTh_v9JRQpSuvrdWIBZE4Va2iEIyNQxDmDnWkWN__mGZBxZeAzn_OLP3ZVs',
+    },
+    {
+      name: 'Oversized',
+      slug: 'oversized-fits',
+      img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBLvGM1E38oHS7Qal8NC19LrdUjxEv0TuaDqIWgLsel-7RdB3GrLYwG52vdMP13vOSr9-wEYuN5jMf6e4pNVF8L-OGMjCupu-THHbsYwAUD-Tq2FHBxBGs1Qppg2EJuoRrb-9pbsvSwp_Wh6IwY3Aj9PirA8n3VEXBb2xAlmTTIclb_syNXczxDw6FjrnN95RXLDQrNsxQdfm8XlW_NQv6lyBCLFYXX199ef35v6lSVj7JGUAwwI5KFyHC5FHqOzPgTKBfGkWbD338',
+    },
+  ];
+
+  // Default product list if database has zero published products
+  const displayProducts = dbProducts.length > 0 ? dbProducts : [
+    {
+      id: 'tee-01',
+      slug: 'hobby-tee-bone',
+      title: 'Hobby Tee / Bone',
+      basePrice: 1499,
+      discountPrice: null,
+      stockQuantity: 42,
+      images: [
+        { url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAcCwEY6QtBVx3BXys2cdgq2RlMXUFR1KVBGQTDnR13tHtt4PtUgFnA23bdaptNMWtxPHN7dRyH_1lIZqwrLf_YdZoQaCB4A9I1dM54ZAwDVpzIlLH6Bz0YOGf0FSdqJa0MWp0eUCPw47MPPOfEzm6KHVy2yBiz8fiu8n-P86bC8429vDRuzoYXzrYk7UsqQMVXcDYQvjCk6-MtxJ67ahReMTGDNJ-FXb5dzh0y7CVENPlemgf18lLz_XPuX7qyYmfDd_pjwP8EexE' },
+      ],
+      colors: ['#EAE7E1', '#1B1B1B'],
+    },
+    {
+      id: 'tee-02',
+      slug: 'classic-crew-graphite',
+      title: 'Classic Crew / Graphite',
+      basePrice: 1699,
+      discountPrice: null,
+      stockQuantity: 28,
+      images: [
+        { url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAVczWmil-8gq3N_7WxoRpjFB0hNj07ANnb2Alu3AiRIK4kKodT_hE_V0DyzzVGV92LjLeX25d4qJlZh-fEC8FkicmD0h0RIjPmNhJZ6Gs0-NqCZiD9I1wGbbv4oPlI1FkOwyO86usnqe3dz5WSlHudrFA7qXs7kyKdzB7re7FauMAFwEVGDcpo7ZzgtHfXLKvv17KDmHKkrhPbQ__So1TEtRVAkOFZ8FOMcQX_ASZP4LxYykX-cN8jNnATj8D0g12sgaQR4kb4Qk4' },
+      ],
+      colors: ['#1B1B1B', '#3D3D3D'],
+    },
+    {
+      id: 'tee-03',
+      slug: 'boxy-fit-sage',
+      title: 'Boxy Fit / Sage',
+      basePrice: 1599,
+      discountPrice: null,
+      stockQuantity: 19,
+      images: [
+        { url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuA6ddsK6NhUO7E7_DqpzedXo03t0Ceo3rKpNbo7EnRDba0kvlu-xKG4UtStaOvuNe0r_Yfjkw85kSxgRRzWV_Bw5nufXWwkha8TH8w8i6WfTvGCKb8rXIKRRjxUqnquMayHaDJyRExDgg_Ts8rPcRsP0IfwFBc6Yj9o3XZeeEMqoeBGn81HzMv9GcaFFrSFtJqp3y8r6pk78ZtWPXYlUbQ47RIum5ltVy8410da0Es_0n1FwjTs0QtsNoQy9Lhln7Tivr4yzStdkY0' },
+      ],
+      colors: ['#708272', '#EAE7E1'],
+    },
+    {
+      id: 'tee-04',
+      slug: 'standard-tee-navy',
+      title: 'Standard Tee / Navy',
+      basePrice: 1499,
+      discountPrice: null,
+      stockQuantity: 55,
+      images: [
+        { url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD8Bf_pz-eKbZ9HS3v-UDEUfxJtZcvWrM_WjlLH1XOE3Ml8agJ8jBLy-ab6RUF6bhNxSAUWs7vFdCS7EHbzAA4hnvZqwwSSvKzI7STVDsDnkLkQ9_GHIjoYYEOxlfjFPSDxabKK4kh5S8QpaNl6Nhz1SYD5kcs1ISUF6nN_0wgvzHeechvX5x0SPKIGIWPSsDI4-12ZAPtXjxsm9WW7q0NATxAwVeeVhaCLpY40iR0iRD8ezGnLKFDPYwF67R8y3Vmqz3AOGqlKL_4' },
+      ],
+      colors: ['#2B2D42', '#1B1B1B'],
+    },
   ];
 
   return (
-    <div className="space-y-16 font-satoshi">
-      {/* Hero Banner Section */}
-      <section className="relative overflow-hidden rounded-[32px] bg-[#020617] border border-[#1e293b] shadow-token-4">
-        <div className="absolute inset-0 bg-gradient-to-r from-[#020617] via-[#020617]/90 to-transparent z-10" />
-
-        {/* Background Image */}
-        <div className="absolute inset-0">
-          <Image
-            src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?q=80&w=1600&auto=format&fit=crop"
-            alt="Vintage Hobby Gear"
-            fill
-            priority
-            className="object-cover object-center opacity-30"
-          />
-        </div>
-
-        {/* Hero Content */}
-        <div className="relative z-20 max-w-2xl p-8 sm:p-12 md:p-16 space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-sky-500/10 px-4 py-1.5 text-[11px] font-extrabold text-sky-400 border border-sky-500/30">
-            <IconsaxSparkles size={14} className="animate-pulse text-sky-400" /> Hand-Curated Vintage Marketplace
+    <LandingAnimations>
+      <div className="font-body text-on-background selection:bg-accent selection:text-white">
+        {/* Hero Section */}
+        <section className="relative h-[90vh] md:h-screen w-full overflow-hidden bg-surface">
+          <div className="absolute inset-0 z-0">
+            <div
+              id="hero-bg"
+              className="w-full h-full bg-cover bg-center transition-transform duration-[2000ms] scale-105"
+              style={{
+                backgroundImage:
+                  "url('https://lh3.googleusercontent.com/aida-public/AB6AXuAKq1tzPaqh2V3BdSBiDyvLItlVUo6js_p8X-OMEE1M77WqawdjMqwHVLuwjYagyqsd0oHY5ILZPfkCSxRu8VUF3hgPDb4xinWmc-PzUiZ4eAewoA67Mpnh_Rz0lHar1yiYs4O8v-5zUSQo1uC-CEDdll3X2iGmVAVZB0PFsm1vGFQDR-ue7C4Iz5lziRLTGoW37zI5fX7qxsFslfmQW9yICY2O1gzZGXlS0ULyoTk-UHSenMf5dDFH32sheSHqCp6jmCp6CxwmXj8')",
+              }}
+            />
+            <div className="absolute inset-0 bg-black/15" />
           </div>
-
-          <h1 className="text-4xl font-black tracking-tight sm:text-6xl text-white leading-[1.08]">
-            Timeless Gear. <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-indigo-300 to-sky-300">
-              Restored for a Lifetime.
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-300 leading-relaxed font-normal">
-            Discover authenticated 35mm film cameras, pristine retro gaming consoles, original vinyl pressings, and rare antique instruments—each mechanically tested and ready for your collection.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 pt-2">
-            <Button asChild size="lg" className="font-extrabold rounded-full bg-sky-500 text-slate-950 hover:bg-sky-400 shadow-token-3 h-12 text-sm px-6">
-              <Link href="/products">
-                Shop Curated Catalog <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="lg" className="font-extrabold rounded-full border-slate-700 text-white hover:bg-slate-900 h-12 text-sm px-6">
-              <Link href="/products?category=vintage-cameras">
-                Explore Cameras
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* Category Tiles Section */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-black text-white tracking-tight">Browse by Category</h2>
-            <p className="text-xs text-slate-400">Select a specialized vintage category to view listing specs</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {categories.map((cat) => {
-            const IconComponent = cat.icon;
-            return (
-              <Link
-                key={cat.slug}
-                href={`/products?category=${cat.slug}`}
-                className="group relative p-6 rounded-[24px] bg-[#020617] border border-[#1e293b] hover:border-sky-500/50 transition-all duration-200 shadow-token-1 hover:shadow-token-2 flex flex-col justify-between space-y-4 focus-visible:ring-2 focus-visible:ring-sky-400"
-              >
-                <div className="h-12 w-12 rounded-[16px] bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center group-hover:bg-sky-500 group-hover:text-slate-950 transition-colors duration-200">
-                  <IconComponent size={26} />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-white text-base group-hover:text-sky-400 transition-colors">
-                    {cat.name}
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1 font-semibold">{cat.count}</p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Featured Products Section */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-black text-white tracking-tight">Featured Listings</h2>
-            <p className="text-xs text-slate-400">Hand-selected vintage gear ready for instant checkout</p>
-          </div>
-          <Link href="/products" className="text-xs font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-2 py-1">
-            View Full Catalog ({formattedProducts.length}) <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        {formattedProducts.length === 0 ? (
-          <div className="rounded-[24px] border border-dashed border-slate-800 p-12 text-center space-y-4 bg-slate-950/60">
-            <div className="mx-auto h-12 w-12 rounded-full bg-slate-900 flex items-center justify-center text-slate-400 border border-slate-800">
-              <IconsaxShieldCheck size={24} />
+          <div className="relative z-10 flex flex-col justify-end h-full px-6 md:px-margin-desktop pb-24 md:pb-32 w-full max-w-container-max mx-auto">
+            <div
+              id="hero-content"
+              className="max-w-2xl opacity-0 translate-y-8 transition-all duration-1000 ease-out"
+            >
+              <h1 className="font-display text-4xl md:text-7xl text-white mb-6 leading-[1.1] font-normal italic">
+                The Perfect Tee, <br />
+                <span className="not-italic">Perfected.</span>
+              </h1>
+              <p className="font-body text-base md:text-lg text-white/90 mb-12 max-w-md font-light leading-relaxed">
+                Premium heavyweight cotton, meticulously cut for everyday wear. A foundation for the modern, minimalist wardrobe.
+              </p>
+              <div className="flex flex-wrap gap-6">
+                <Link
+                  href="/products"
+                  className="bg-white text-primary px-10 py-4 font-label text-[11px] uppercase tracking-[0.25em] hover:bg-accent hover:text-white transition-all duration-500 inline-block text-center"
+                >
+                  Shop Now
+                </Link>
+                <Link
+                  href="/products?category=oversized-fits"
+                  className="border border-white/40 text-white backdrop-blur-sm px-10 py-4 font-label text-[11px] uppercase tracking-[0.25em] hover:bg-white hover:text-primary transition-all duration-500 inline-block text-center"
+                >
+                  The Collection
+                </Link>
+              </div>
             </div>
-            <p className="font-bold text-white">Catalog items being published by admin...</p>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Sign in to the Admin Dashboard to create and publish products. Published items appear here instantly without manual cache-busting.
-            </p>
-            <Button asChild variant="outline" size="sm" className="rounded-full border-slate-700 text-sky-400">
-              <Link href="/admin/products/new">Add Product in Admin</Link>
-            </Button>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {formattedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
-      </section>
+        </section>
 
-      {/* Story / Authenticity Banner */}
-      <section className="rounded-[32px] bg-slate-900/80 p-8 sm:p-12 border border-[#1e293b] flex flex-col md:flex-row items-center justify-between gap-8 shadow-token-2">
-        <div className="space-y-3 max-w-xl">
-          <div className="flex items-center gap-2">
-            <SVGatorAuthenticityBadge size={28} />
-            <span className="text-[11px] font-black uppercase tracking-wider text-sky-400">The OldHobby Guarantee</span>
+        {/* Trust Strip */}
+        <section className="py-16 border-b border-primary/5 bg-background">
+          <div className="max-w-container-max mx-auto px-6 md:px-margin-desktop grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-8">
+            <div className="flex flex-col items-center md:items-start gap-3">
+              <span className="material-symbols-outlined text-primary/40 text-xl">verified</span>
+              <span className="font-label text-[10px] uppercase tracking-[0.25em] text-primary">
+                Premium Cotton
+              </span>
+            </div>
+            <div className="flex flex-col items-center md:items-start gap-3">
+              <span className="material-symbols-outlined text-primary/40 text-xl">local_shipping</span>
+              <span className="font-label text-[10px] uppercase tracking-[0.25em] text-primary">
+                Priority Shipping
+              </span>
+            </div>
+            <div className="flex flex-col items-center md:items-start gap-3">
+              <span className="material-symbols-outlined text-primary/40 text-xl">replay</span>
+              <span className="font-label text-[10px] uppercase tracking-[0.25em] text-primary">
+                Conscious Returns
+              </span>
+            </div>
+            <div className="flex flex-col items-center md:items-start gap-3">
+              <span className="material-symbols-outlined text-primary/40 text-xl">auto_awesome</span>
+              <span className="font-label text-[10px] uppercase tracking-[0.25em] text-primary">
+                Timeless Design
+              </span>
+            </div>
           </div>
-          <h2 className="text-3xl font-black text-white tracking-tight">Every item mechanically tested & graded</h2>
-          <p className="text-xs text-slate-300 leading-relaxed font-normal">
-            We don&apos;t deal in untested estate sales. Every 35mm rangefinder, vintage synth, and retro console listed on OldHobby undergoes shutter speed accuracy checks, optical element inspection, and full functional testing.
-          </p>
-        </div>
-        <Button asChild size="lg" className="font-extrabold rounded-full bg-white text-slate-950 hover:bg-slate-200 shrink-0 h-12 text-sm px-6">
-          <Link href="/products">Browse Inspected Gear</Link>
-        </Button>
-      </section>
-    </div>
+        </section>
+
+        {/* Shop by Fit */}
+        <section className="py-32 md:py-48 bg-background">
+          <div className="max-w-container-max mx-auto px-6 md:px-margin-desktop">
+            <div className="mb-20 text-center md:text-left">
+              <span className="font-label text-[10px] uppercase tracking-[0.3em] text-accent mb-4 block font-semibold">
+                Curation
+              </span>
+              <h2 className="font-display text-3xl md:text-5xl font-normal">Shop by Fit</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+              {fitCategories.map((cat: any, idx: number) => {
+                const bgImg =
+                  cat.img ||
+                  (idx === 0
+                    ? 'https://lh3.googleusercontent.com/aida-public/AB6AXuD9IL0sS6_ldSqdJsu2a-eeTPiFFcvQJaoSXhRpa_sBw2xOYJWvXx4T40Sm0FU3ZnyLkSwIsGSwguBmaa7Udy_vLk8UdRW4f3HkGVFeBn568a-cK8sUU2b0t9Mb0hUTvR8UajHmY89O-lDjKsaedfRvD80dzo6rsO3Jgb3EjdEEd9EvNVEhFD7I0cm-6onYfl5RhBbUvTPahaSq8x7ovcQdmTFXPjIarR2g8czo_eAutdxdBsgrbTRULCu2gIV45lE0A37OObPNJpc'
+                    : idx === 1
+                    ? 'https://lh3.googleusercontent.com/aida-public/AB6AXuCu_wm2zeLvKQR4zweK7kfdmOqAwgSSC-KeaApj8Y3s3aeDYAVYkBnGFtcZoYnkXpiPnM-Z_MtOcKNiTUYRkMxOXMT635PMddK9R02TC92eSTytyCJA7eZ3AJeyJs-LkiiX0wpynt2R_owGqtGy1giy-oEJzqGaxyzoxMjAEGLj_sPHVEZX_wYjfRuWwFz3Bo82kuLYQnG9Ct2wAOXTVTh_v9JRQpSuvrdWIBZE4Va2iEIyNQxDmDnWkWN__mGZBxZeAzn_OLP3ZVs'
+                    : 'https://lh3.googleusercontent.com/aida-public/AB6AXuBLvGM1E38oHS7Qal8NC19LrdUjxEv0TuaDqIWgLsel-7RdB3GrLYwG52vdMP13vOSr9-wEYuN5jMf6e4pNVF8L-OGMjCupu-THHbsYwAUD-Tq2FHBxBGs1Qppg2EJuoRrb-9pbsvSwp_Wh6IwY3Aj9PirA8n3VEXBb2xAlmTTIclb_syNXczxDw6FjrnN95RXLDQrNsxQdfm8XlW_NQv6lyBCLFYXX199ef35v6lSVj7JGUAwwI5KFyHC5FHqOzPgTKBfGkWbD338');
+
+                return (
+                  <Link key={cat.slug || idx} href={`/products?category=${cat.slug}`} className="group cursor-pointer block">
+                    <div className="aspect-[3/4] overflow-hidden mb-8 bg-surface">
+                      <div
+                        className="w-full h-full bg-cover bg-center transition-transform duration-[1.5s] ease-out group-hover:scale-105"
+                        style={{ backgroundImage: `url('${bgImg}')` }}
+                      />
+                    </div>
+                    <div className="flex justify-between items-end border-b border-primary/10 pb-4">
+                      <h3 className="font-display text-2xl">{cat.name}</h3>
+                      <span className="font-label text-[10px] uppercase tracking-[0.25em] text-primary group-hover:text-accent transition-colors">
+                        Explore
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* New Arrivals */}
+        <section className="py-32 md:py-48 bg-surface">
+          <div className="max-w-container-max mx-auto px-6 md:px-margin-desktop">
+            <div className="text-center mb-24">
+              <span className="font-label text-[10px] uppercase tracking-[0.3em] text-secondary mb-4 block">
+                New Arrivals
+              </span>
+              <h2 className="font-display text-3xl md:text-5xl">Latest Drops</h2>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-16">
+              {displayProducts.map((p: any) => {
+                const imgUrl =
+                  p.images?.[0]?.url ||
+                  'https://lh3.googleusercontent.com/aida-public/AB6AXuAcCwEY6QtBVx3BXys2cdgq2RlMXUFR1KVBGQTDnR13tHtt4PtUgFnA23bdaptNMWtxPHN7dRyH_1lIZqwrLf_YdZoQaCB4A9I1dM54ZAwDVpzIlLH6Bz0YOGf0FSdqJa0MWp0eUCPw47MPPOfEzm6KHVy2yBiz8fiu8n-P86bC8429vDRuzoYXzrYk7UsqQMVXcDYQvjCk6-MtxJ67ahReMTGDNJ-FXb5dzh0y7CVENPlemgf18lLz_XPuX7qyYmfDd_pjwP8EexE';
+                const price = p.discountPrice ? Number(p.discountPrice) : Number(p.basePrice);
+
+                return (
+                  <div key={p.id} className="group relative">
+                    <div className="aspect-[4/5] relative overflow-hidden mb-6 bg-[#F8F7F5] border border-black/5">
+                      <Link href={`/products/${p.slug}`} className="block w-full h-full">
+                        <div
+                          className="w-full h-full bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                          style={{ backgroundImage: `url('${imgUrl}')` }}
+                        />
+                      </Link>
+                      <LandingQuickAdd product={p} />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-start">
+                        <Link href={`/products/${p.slug}`}>
+                          <h4 className="font-body text-[13px] text-primary uppercase tracking-wider font-light hover:text-accent transition-colors">
+                            {p.title}
+                          </h4>
+                        </Link>
+                        <span className="font-body text-[13px] font-medium">₹{price.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div className="flex gap-2">
+                        {p.colors && p.colors.length > 0 ? (
+                          p.colors.map((clr: string, i: number) => (
+                            <div
+                              key={i}
+                              className="w-2.5 h-2.5 rounded-full ring-1 ring-offset-2 ring-transparent group-hover:ring-primary/10 transition-all"
+                              style={{ backgroundColor: clr }}
+                            />
+                          ))
+                        ) : (
+                          <>
+                            <div className="w-2.5 h-2.5 rounded-full bg-[#1B1B1B]" />
+                            <div className="w-2.5 h-2.5 rounded-full bg-[#EAE7E1]" />
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-24 text-center">
+              <Link
+                href="/products"
+                className="font-label text-[11px] uppercase tracking-[0.3em] border-b border-primary/20 pb-2 hover:border-primary transition-colors inline-block"
+              >
+                View All Products
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Newsletter */}
+        <section className="py-48 bg-background">
+          <div className="max-w-container-max mx-auto px-6 md:px-margin-desktop text-center">
+            <div className="max-w-xl mx-auto">
+              <h2 className="font-display text-4xl md:text-6xl mb-8 italic">Join the Hobby</h2>
+              <p className="font-body text-base text-secondary mb-12 font-light leading-relaxed">
+                Early access to limited drops and our monthly editorial on material intentionality.
+              </p>
+              <NewsletterForm />
+              <p className="font-label text-[9px] uppercase tracking-[0.2em] mt-8 text-primary/40">
+                By subscribing, you agree to our refined Privacy Policy.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </LandingAnimations>
   );
 }
-

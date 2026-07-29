@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { LayoutDashboard, Package, ShoppingCart, Store, LogOut, Shield } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Store, LogOut, Shield, Tag, Star } from 'lucide-react';
 
 export default async function AdminLayout({
   children,
@@ -38,11 +38,32 @@ export default async function AdminLayout({
               Products & Inventory
             </Link>
             <Link
+              href="/admin/categories"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+            >
+              <Tag className="h-4 w-4 text-muted-foreground" />
+              Category Manager
+            </Link>
+            <Link
               href="/admin/orders"
               className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
             >
               <ShoppingCart className="h-4 w-4 text-muted-foreground" />
               Orders Hub
+            </Link>
+            <Link
+              href="/admin/coupons"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+            >
+              <Tag className="h-4 w-4 text-muted-foreground" />
+              Coupons & Discounts
+            </Link>
+            <Link
+              href="/admin/reviews"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+            >
+              <Star className="h-4 w-4 text-muted-foreground" />
+              Review Moderation
             </Link>
             <Link
               href="/"

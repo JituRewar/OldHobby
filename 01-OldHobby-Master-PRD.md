@@ -1,323 +1,154 @@
-# OldHobby — E-Commerce Platform PRD
-
-**Document Owner:** Principal Technical PM / Lead Full-Stack Architect
-**Status:** Draft v1.0 — Pre-launch Development
-**Stage:** Local + Vercel staging (no custom domain yet)
-
----
-
-## 1. Executive Summary
-
-OldHobby is a headless-feeling but monolithic e-commerce application built entirely on the Next.js App Router. A single codebase serves two experiences from one database:
-
-- A **public storefront** (no login required) for browsing and purchasing.
-- A **whitelisted Admin Dashboard** (`/admin`) for catalog and order management.
-
-The defining requirement is **immediacy**: anything an admin publishes must appear on the storefront without a redeploy, without manual cache-busting, and without the customer refreshing twice. This is solved with Next.js Server Components + on-demand cache revalidation, not client-side polling.
-
----
-
-## 2. Tech Stack & Justification
-
-| Layer | Choice | Why |
-|---|---|---|
-| Frontend/Framework | Next.js 14+ (App Router) + TypeScript | Server Components let the storefront read directly from Postgres with zero client-side data-fetching waterfalls; `revalidatePath`/`revalidateTag` give instant cache invalidation on publish; TypeScript gives end-to-end type safety with Prisma. |
-| Styling/UI | Tailwind CSS + Shadcn UI | Utility-first styling ships fast; Shadcn gives accessible, unstyled-by-default primitives (Dialog, Table, Form) that are copied into the repo (not an npm black box), so they're fully customizable for both admin tables and storefront cards. |
-| Database/ORM | PostgreSQL ( Neon ) + Prisma | Postgres gives relational integrity for orders/inventory; Prisma gives typed queries, migrations, and a schema that doubles as documentation. Supabase/Neon both offer free serverless-friendly tiers suitable for pre-launch. |
-| Auth | NextAuth.js (Auth.js) |Support email/OAuth login out of the box. The admin whitelist is enforced at the *application* layer (env var + middleware), not by the auth provider, so either works interchangeably. NextAuth is recommended if you want zero third-party cost pre-launch;|
-| Media | Cloudinary |provide on-the-fly image transformation/CDN delivery. Cloudinary is recommended when you need responsive image variants (thumbnail, zoom, OG image) generated automatically; |
-| Payments | Razorpay (sandbox/test mode) | it is integrated as a "Checkout placeholder" now, wired to test keys, so the schema and order flow are payment-ready without processing real money pre-launch. Razorpay is the primary payment gateway for India. |
-
----
-
-## 3. System Architecture & High-Level Data Flow
-
-### 3.1 Conceptual Flow
-
-```mermaid
-flowchart LR
-    A[Admin Dashboard /admin] -->|Server Action: createProduct/updateProduct| B[(PostgreSQL via Prisma)]
-    B -->|revalidatePath / revalidateTag| C[Next.js Cache Layer]
-    C -->|Server Component fetch on request| D[Storefront Pages / and /products]
-    D --> E[Customer Browser]
-    E -->|Add to Cart, Checkout| F[Cart Context/Zustand - Client]
-    F -->|Place Order Server Action| B
-```
-
-**Read path (storefront):** Every storefront route (`/`, `/products`, `/products/[slug]`) is a Server Component. It queries Postgres through Prisma at request time (or serves from Next.js's Full Route Cache until invalidated). There is no client-side `fetch` for product data — this eliminates loading spinners for the primary content and keeps SEO metadata server-rendered.
-
-**Write path (admin):** All mutations (create/update/delete product, update stock, update order status) go through **Server Actions**, not REST API routes. A Server Action runs on the server, talks to Prisma directly, and — critically — calls `revalidatePath('/products')`, `revalidatePath('/products/[slug]')`, and/or `revalidateTag('products')` as its last step. This purges the Next.js Data/Full Route Cache for just the affected pages, so the very next request (even from a different visitor) sees fresh data. No polling, no websockets, no manual redeploy.
-
-### 3.2 Why Not Client-Side Fetch + SWR/React Query for the Storefront?
-
-For an unauthenticated storefront, SSR is strictly better: it renders correct data on the first byte for SEO/OG image bots, avoids a hydration flash of stale/empty state, and keeps the client bundle smaller. Client-side data fetching is reserved for the **Cart** (inherently client/local state) and any live interactive widgets (e.g., stock-count badge that ticks down without a full page reload).
-
-### 3.3 Caching & Revalidation Strategy
-
-| Trigger | Mechanism | Effect |
-|---|---|---|
-| Admin publishes/edits a product | `revalidateTag('products')` in the Server Action | All pages that fetch with `{ next: { tags: ['products'] } }` are invalidated — homepage grid, catalog, and that product's detail page. |
-| Admin edits one specific product | `revalidatePath('/products/[slug]', 'page')` | Targeted invalidation for that PDP only, cheaper than a full tag purge. |
-| Stock quantity crosses 0 | Same tag-based revalidation, plus a `Low Stock`/`Out of Stock` badge computed at render time from the fresh `stockQuantity` field. |
-| Order status changes | `revalidatePath('/admin/orders')` | Refreshes the admin order table; does **not** affect public cache since orders aren't public data. |
-
-Recommended default: fetch products with both a path revalidation *and* a shared tag, so admins get instant global consistency without needing to remember every dependent route.
-
-```ts
-// Example fetch inside a Server Component
-const products = await prisma.product.findMany({
-  where: { status: 'PUBLISHED' },
-  // Prisma reads are always "fresh" relative to the DB;
-  // the Next.js layer caches the *rendered route*, invalidated via the tags below.
-});
-```
-
-```ts
-// Inside the Server Action, after prisma.product.update(...)
-revalidateTag('products');
-revalidatePath('/products');
-revalidatePath(`/products/${slug}`);
-```
-
-### 3.4 End-to-End User Flow (Purchase)
-
-```mermaid
-sequenceDiagram
-    participant C as Customer
-    participant SC as Storefront (Server Component)
-    participant Cart as Cart Store (Zustand, client)
-    participant SA as Server Action
-    participant DB as PostgreSQL
-
-    C->>SC: Visit /products/[slug]
-    SC->>DB: prisma.product.findUnique()
-    DB-->>SC: Product + Images + Stock
-    SC-->>C: Rendered PDP (SSR)
-    C->>Cart: Click "Add to Cart"
-    Cart->>Cart: Persist to LocalStorage
-    C->>SA: Checkout (placeholder)
-    SA->>DB: prisma.order.create() + OrderItems
-    SA-->>C: Order confirmation
-```
-
----
-
-## 4. Authentication & Whitelisted Admin Security
-
-- **Public routes** (`/`, `/products`, `/products/[slug]`, `/cart`) require no session at all — middleware skips auth checks entirely for these paths.
-- **Admin routes** (`/admin/**`) require:
-  1. A valid session (NextAuth/Clerk).
-  2. The session's email present in `ADMIN_WHITELIST_EMAILS` (comma-separated env var).
-- Enforcement happens in **two layers** for defense in depth:
-  - **Middleware** (`middleware.ts`) — matches `/admin/:path*`, decodes the session, checks the email against the whitelist, and redirects unauthorized users to a `/403` page *before* any admin code runs.
-  - **Server Action / Route Handler guard** — every mutating Server Action re-checks the whitelist server-side (never trust middleware alone, since Server Actions can theoretically be invoked directly).
-- No public sign-up flow is exposed for admin; whitelisted users authenticate via a normal login page (email/OAuth), and non-whitelisted authenticated users are treated identically to anonymous users for `/admin` purposes.
-
-*(Full middleware code is provided in the companion document: "OldHobby — Admin & Backend Technical Spec".)*
-
----
-
-## 5. Database Schema Specification (Overview)
-
-Full `schema.prisma` lives in the companion Admin/Backend spec. Entity summary:
-
-```mermaid
-erDiagram
-    User ||--o{ Account : has
-    User ||--o{ Order : places
-    Category ||--o{ Category : "parent/child"
-    Category ||--o{ Product : contains
-    Product ||--o{ ProductImage : has
-    Product ||--o{ OrderItem : "ordered as"
-    Order ||--o{ OrderItem : contains
-
-    User {
-        string id PK
-        string email
-        string name
-        enum role
-    }
-    Category {
-        string id PK
-        string name
-        string slug
-        string parentId FK
-    }
-    Product {
-        string id PK
-        string title
-        string slug
-        string description
-        decimal basePrice
-        decimal discountPrice
-        string sku
-        int stockQuantity
-        enum status
-        string categoryId FK
-    }
-    ProductImage {
-        string id PK
-        string productId FK
-        string url
-        string altText
-        int displayOrder
-    }
-    Order {
-        string id PK
-        string userId FK
-        decimal totalAmount
-        enum paymentStatus
-        enum shippingStatus
-    }
-    OrderItem {
-        string id PK
-        string orderId FK
-        string productId FK
-        int quantity
-        decimal priceAtPurchase
-    }
-```
-
----
-
-## 6. Feature Set — Admin Dashboard (`/admin`)
-
-### 6.1 Product Management (CRUD)
-- Create/Edit form (`/admin/products/new`, `/admin/products/[id]/edit`):
-  - Title, slug (auto-generated, editable), rich-text description (e.g., Tiptap or a Shadcn-styled textarea with Markdown), base price, discount price, SKU, stock quantity, category selector (searchable combobox), drag-and-drop multi-image uploader (Cloudinary), Publish/Draft toggle.
-  - On submit → Server Action `createProduct`/`updateProduct` → Prisma write → cache revalidation.
-- **Publish/Draft gating:** the storefront query always filters `WHERE status = 'PUBLISHED'`; Draft products are fully invisible to customers, including via direct slug URL (PDP returns 404 for non-published products unless the requester is an admin).
-
-### 6.2 Inventory & Catalog Table
-- Server Component table with searchable (title/SKU) and filterable (category, status, stock range) columns.
-- Row actions: Quick Edit (opens a Sheet/Dialog), Delete (soft or hard delete — recommend soft delete via `status: ARCHIVED` to preserve order history integrity).
-- Low-stock rows visually flagged (e.g., `stockQuantity <= 5`).
-
-### 6.3 Order Management Hub
-- Table of all orders: customer name/email, shipping address, items, total, payment status, shipping status.
-- Status update control (Pending → Processing → Shipped → Delivered, or Cancelled) via Server Action, restricted to a fixed enum to prevent invalid transitions.
-
-### 6.4 Basic Store Analytics
-- Overview cards computed via Prisma aggregate queries: Total Revenue (`sum` of delivered/paid orders), Total Orders (`count`), Active Stock Count (`sum` of stockQuantity where published), Low-Stock Warnings (`count` where stockQuantity below threshold).
-
----
-
-## 7. Feature Set — Public Storefront (`/`)
-
-### 7.1 Homepage
-- Hero banner (static or CMS-lite — a single `SiteSettings` row is sufficient pre-launch), featured product grid (`isFeatured` boolean or "top N by recency"), category tiles, brand story section.
-
-### 7.2 Product Catalog (`/products`)
-- Filters: category, price range, stock status (In Stock / Out of Stock).
-- Sort: Newest, Price Low→High, Price High→Low.
-- Implemented entirely via URL `searchParams` so filters are shareable/bookmarkable and SSR-friendly (see companion Storefront spec for full architecture).
-
-### 7.3 Product Detail Page (`/products/[slug]`)
-- Image gallery/carousel, stock badge, price (with discount strike-through if applicable), quantity selector, full description, Add to Cart CTA, dynamic `generateMetadata` for SEO/OG.
-
-### 7.4 Cart & Checkout Flow
-- Persistent cart (Zustand + LocalStorage), drawer UI, quantity modifiers, subtotal calculation, placeholder checkout screen that creates a pending `Order` record (payment gateway wired in test mode, no live charge required pre-launch).
-
----
-
-## 8. Non-Functional & Operational Requirements
-
-### 8.1 SEO & Metadata
-- Every PDP and category page implements `generateMetadata` to emit title, description, canonical URL, and Open Graph image. OG images can be generated dynamically via `next/og` (ImageResponse) using the product's title/price/hero image, or sourced directly from a Cloudinary-transformed variant.
-
-### 8.2 Environment & Staging Readiness
-
-**Local development:**
-```bash
-git clone <repo>
-cd oldhobby
-npm install
-cp .env.example .env.local
-# Fill in DATABASE_URL, NEXTAUTH_SECRET, ADMIN_WHITELIST_EMAILS, CLOUDINARY_*, STRIPE_*
-npx prisma migrate dev
-npm run dev   # http://localhost:3000
-```
-
-**Required environment variables:**
-```bash
-DATABASE_URL="postgresql://user:pass@host:5432/oldhobby"
-NEXTAUTH_SECRET="<random-32-byte-string>"
-NEXTAUTH_URL="http://localhost:3000"
-ADMIN_WHITELIST_EMAILS="partner1@example.com,partner2@example.com"
-CLOUDINARY_CLOUD_NAME="..."
-CLOUDINARY_API_KEY="..."
-CLOUDINARY_API_SECRET="..."
-STRIPE_SECRET_KEY="sk_test_..."
-STRIPE_PUBLISHABLE_KEY="pk_test_..."
-```
-
-**Vercel staging deploy (no custom domain required):**
-1. Push repo to GitHub.
-2. Import project in Vercel → it auto-detects Next.js.
-3. Add the same environment variables in Vercel Project Settings → Environment Variables (scoped to "Preview" and "Production").
-4. Deploy — Vercel issues a free `oldhobby-<hash>.vercel.app` URL usable for full staging/testing before any custom domain purchase.
-5. Point `NEXTAUTH_URL` (or Clerk's allowed origins) at the `.vercel.app` URL for that environment.
-
----
-
-## 9. Additional Recommendations for a Truly Production-Ready Launch
-
-These weren't in the original scope but are the difference between a working demo and a store you can safely take real money and real traffic on. Recommended as fast-follows before public launch, not necessarily before internal staging.
-
-### 9.1 Observability & Error Monitoring
-- Integrate **Sentry** (or similar) for both the Next.js server and client bundles — catches Server Action failures, unhandled Prisma errors, and client-side crashes that would otherwise silently show a blank cart or broken checkout.
-- Add a `/api/health` route hitting `prisma.$queryRaw\`SELECT 1\`` so uptime monitors (Vercel's own, or UptimeRobot/BetterStack) can detect DB connectivity issues before customers do.
-- Structured logging on every Server Action mutation (product create/update, order status change) — who, what, when — feeds both debugging and the audit log in Section 9.6 below.
-
-### 9.2 Security Hardening Beyond the Admin Whitelist
-- **Rate limiting** on public mutation surfaces (checkout submission, any contact/newsletter form) via `@upstash/ratelimit` or Vercel's built-in Edge Config, to blunt scripted abuse even pre-login.
-- **CSRF/Origin checks** on Server Actions — Next.js Server Actions already include same-origin protection by default in recent versions; confirm this is active rather than assumed.
-- **Content Security Policy** headers (`next.config.js` → `headers()`) restricting script/style sources, especially important once Cloudinary, Stripe/Razorpay, and analytics scripts are all loaded.
-- **Zod validation on every Server Action input**, not just `createProduct` — never trust `FormData` shape from the client, including for `updateStock` and `updateOrderStatus`.
-- **Secrets rotation plan**: document who owns `NEXTAUTH_SECRET`, Cloudinary, and Stripe/Razorpay keys, and rotate before going live from shared dev credentials.
-
-### 9.3 Legal & Compliance Pages
-- Privacy Policy, Terms of Service, Return/Refund Policy, and Shipping Policy pages — required by most payment gateways (Stripe/Razorpay onboarding checklists explicitly ask for these URLs) and by ad platforms if you ever run paid marketing.
-- Cookie consent banner if any analytics/ad-tracking cookies are used and you have EU/UK/India (DPDP Act) visitors — a simple client banner gating non-essential scripts is sufficient pre-launch.
-- A visible contact/support channel (email or a contact form) — required by most payment processors as part of merchant verification.
-
-### 9.4 Transactional Email
-- Order confirmation, shipping-status-change, and payment-failed emails via **Resend** or **Postmark** (both integrate cleanly with Next.js Server Actions and have generous free tiers).
-- Trigger point: the same Server Actions that update `paymentStatus`/`shippingStatus` in the Admin spec (Section 3) should fire an email side-effect after the DB write succeeds — wrap in a try/catch so an email provider outage never blocks the order-status update itself.
-
-### 9.5 Performance & Core Web Vitals
-- Target Lighthouse/Core Web Vitals budgets explicitly: LCP < 2.5s, CLS < 0.1, INP < 200ms — set these as acceptance criteria for the homepage and PDP, not an afterthought.
-- `next/image` everywhere product imagery appears, with explicit `sizes` per breakpoint (detailed further in the Storefront spec) to avoid shipping desktop-resolution images to mobile.
-- Route-level `loading.tsx` skeletons for `/products` and `/products/[slug]` so slow DB queries never show a blank white screen.
-
-### 9.6 Admin Audit Trail
-- A lightweight `AuditLog` model (actor email, action type, entity id, timestamp, diff/summary) written to on every product and order mutation — invaluable once more than one whitelisted admin is editing the catalog, for answering "who changed this price" months later.
-
-### 9.7 Backups & Disaster Recovery
-- Confirm your chosen Postgres provider's (Supabase/Neon) automatic backup/point-in-time-recovery window and document the restore procedure once, before you need it under pressure.
-- Export a manual `pg_dump` before any risky schema migration in production, even with automated backups in place.
-
-### 9.8 Testing & CI/CD
-- Minimum viable test coverage before public launch: unit tests on price/stock calculation logic, an integration test on the full add-to-cart → checkout → order-created flow, and a smoke test on the admin whitelist middleware (whitelisted email passes, non-whitelisted email is redirected).
-- GitHub Actions workflow running `tsc --noEmit`, `prisma validate`, and the test suite on every PR before merge to `main`, with Vercel Preview Deployments providing a reviewable staging URL per PR automatically.
-
-### 9.9 Analytics
-- GA4 or a privacy-friendlier alternative (Plausible/PostHog) wired to key events: `view_item`, `add_to_cart`, `begin_checkout`, `purchase` — these are standard e-commerce event names most platforms recognize out of the box and will matter the moment you run any marketing.
-
----
-
-## 10. Companion Documents
-
-This master PRD is expanded by two deep-dive specifications:
-
-1. **OldHobby — Admin & Backend Technical Spec** — full `schema.prisma`, middleware whitelist logic, Server Action designs, admin UI wireframes.
-2. **OldHobby — Storefront & Cart State Deep-Dive** — component tree, Zustand cart architecture, URL-based search/filtering, responsive breakpoints.
-
----
-
-## 11. Open Questions / Assumptions Log
-
-- Assuming soft-delete (archive) for products to preserve `OrderItem` referential integrity — confirm if hard delete is acceptable for pre-launch data.
-- Assuming single-currency, single-locale storefront for v1.
-- Assuming no customer account/login is required to *purchase* (guest checkout) — confirm if customer accounts are in scope for v1 or a fast-follow.
-- Payment gateway is integrated in test/sandbox mode only; going live requires a compliance/KYC pass with Stripe/Razorpay separately.
+Product Requirements Document (PRD)
+OldHobby — E-commerce Website — V1
+
+Website Name: OldHobby Owner: You (Single Seller) Starting Category: T-Shirts only (with multiple sub-categories within T-Shirts — e.g. Graphic Tees, Plain Tees, Oversized, Full Sleeve, etc. — expandable to new top-level categories later) Tech Stack: Next.js Status: Pre-launch (no domain yet, product upload & internal use phase)
+
+1. Overview
+
+OldHobby is a full-featured e-commerce website for a single seller, starting with T-Shirts only. Within T-Shirts, products are organized into multiple categories (e.g. Graphic Tees, Plain Tees, Oversized, Full Sleeve) so the catalog stays organized even while selling just one product type — and new top-level product types can be added later without rearchitecting. Built in Next.js so it can be developed and tested locally/on a staging URL before a domain is purchased and the site is publicly launched.
+
+Phase 1 goal: Get the platform functional enough to upload, organize, and manage the full product catalog — even before public launch. Phase 2 goal: Open it to real customers with full storefront, checkout, and marketing features.
+
+2. Goals & Non-Goals
+
+Goals
+
+Let you (admin) upload and manage products easily, including images, variants, stock, and pricing.
+Give customers a smooth browsing, search, cart, and checkout experience.
+Support growth features: reviews, wishlist, coupons, and recommendations — from day one.
+Be built in a way that a domain + payment gateway + shipping integration can be "switched on" later without rearchitecting (V1 launches with COD only).
+
+Non-Goals (for V1)
+
+Multi-vendor / marketplace support (explicitly single-seller only).
+Native mobile app (responsive web only).
+International currency/multi-language support.
+3. User Roles
+Role	Description
+Admin (You)	Manages products, orders, coupons, inventory, and views analytics.
+Customer	Browses, searches, adds to cart/wishlist, checks out, leaves reviews, tracks orders.
+Guest	Can browse and add to cart, but must sign up/login to checkout.
+4. Core Features (V1 — Full-Featured)
+4.1 Product Catalog & Discovery
+Product listing grid with pagination or infinite scroll
+Product detail page: images (gallery/zoom), description, price, variants (size/color/etc.), stock status
+Category structure: every product (T-shirt) is uploaded by admin with a category tag (e.g. Graphic Tees, Oversized, Plain Tees). Each product shows up ONLY under the category it was tagged with — both on its own category page and in that category's section on the homepage.
+Homepage category sections: the homepage shows one section per category, each displaying the latest 5–10 uploads in that category (most recently added first). As admin uploads more products in a category, the homepage section automatically updates to show the newest ones.
+Dedicated category page per category, showing the full list of products in that category (not just the latest 5–10 shown on the homepage)
+Search bar with autosuggest
+Filters: price range, size, color, rating, availability, sort (price, newest, popularity)
+"Related products" and "You may also like" recommendation section
+4.2 Cart & Checkout
+Add to cart, update quantity, remove item
+Persistent cart (saved even if user logs out and returns — via DB for logged-in users, local storage for guests)
+Apply coupon/discount code at checkout
+Order summary with tax/shipping breakdown (placeholder logic until shipping/payment integrated)
+Multi-step or single-page checkout: shipping address → payment → review → confirm
+Guest checkout option + login/signup checkout option
+4.3 Payments — COD Only for V1
+No payment gateway integration initially. Checkout supports Cash on Delivery (COD) only.
+Payment gateway (Razorpay recommended for India) is a future addition — the checkout flow should be built so a payment step can be inserted later without redesigning the order flow, but it is explicitly out of scope for now.
+Order confirmation & order status handling still applies (Placed → Confirmed → Shipped → Delivered), just without any online payment status to track for now.
+4.4 Wishlist
+Add/remove products to wishlist
+Wishlist page with "move to cart" option
+Persistent across sessions for logged-in users
+4.5 Ratings & Reviews
+Star rating + written review per product
+Only verified buyers can review (optional toggle)
+Review moderation from admin panel (approve/delete)
+Average rating displayed on product cards & detail page
+4.6 Coupons & Discounts
+Admin can create coupon codes: flat discount, % discount, min order value, expiry date, usage limit
+Auto-apply or manual code entry at checkout
+Free shipping coupon type
+4.7 Recommendations
+"Related products" (same category/tags)
+"Frequently bought together" (optional, based on order data)
+"Recently viewed" (based on browsing history, stored client-side or per-user)
+4.8 User Accounts
+Signup/login (email + password, optionally Google OAuth)
+Profile management: name, email, addresses (multiple saved addresses), phone
+Order history with order status tracking (Placed → Confirmed → Shipped → Delivered → Cancelled/Returned)
+Password reset via email
+4.9 Admin Panel
+Product management: add/edit/delete, bulk upload (CSV/Excel import ideal for initial catalog upload), image upload, stock/inventory tracking, low-stock alerts
+Order management: view orders, update status, generate invoice
+Coupon management (see 4.6)
+Review moderation (see 4.5)
+Basic analytics dashboard: total sales, top products, recent orders, low stock items
+Category/sub-category management
+Real-time sync with main website: any product added, edited, or deleted (or stock/price changed) from the admin panel is immediately reflected on the storefront. Since both admin panel and storefront read from the same database, this is automatic — no separate "publish" step needed (unless you later want a draft/published toggle for products still being prepped).
+Restricted access (whitelisted emails only):
+Only 2–3 pre-approved email addresses (you + business partners) can log into /admin
+No public admin signup — access is granted only by manually adding an email to the whitelist (e.g. an ALLOWED_ADMIN_EMAILS list in the database or environment config)
+Login can still use email/password or Google OAuth, but after login the system checks the email against the whitelist before granting access to any /admin/* route
+Anyone not on the whitelist trying to reach /admin gets redirected to the regular site (or an "access denied" page) — never shown an error that reveals whether admin exists
+(Optional, recommended) Each admin login is logged (who + when) for accountability since multiple people will have access
+(Optional, future) Role distinction between "Owner" (you, full access) and "Partner" (limited access — e.g. can manage products/orders but not delete the whole catalog or change other admins)
+4.10 Notifications
+Order confirmation email
+Order status update emails (shipped/delivered)
+Low stock alert to admin
+(Optional later) SMS/WhatsApp order updates
+4.11 SEO & Performance (important since Next.js supports this well)
+SSR/ISR for product pages for SEO
+Dynamic meta tags per product/category
+Sitemap.xml and robots.txt generation
+Image optimization (Next.js Image component)
+Fast page loads (target Lighthouse score 90+)
+5. Suggested Page List
+Page	Path (example)
+Home	/
+Product Listing (category/sub-category)	/category/[slug]
+Product Detail	/product/[slug]
+Search Results	/search
+Cart	/cart
+Checkout	/checkout
+Order Confirmation	/order/[id]/success
+Wishlist	/wishlist
+Login / Signup	/login, /signup
+My Account / Orders	/account, /account/orders
+Admin Dashboard	/admin
+Admin Products	/admin/products
+Admin Orders	/admin/orders
+Admin Coupons	/admin/coupons
+6. High-Level Data Models
+Product: id, name, slug, description, category, price, discountPrice, images[], variants[], stock, ratingAvg, ratingCount, tags[], createdAt
+Category: id, name, slug, parentCategory (for sub-categories)
+User: id, name, email, passwordHash, addresses[], role (customer/admin), isAdminWhitelisted (bool, checked against the whitelist at login time)
+Order: id, userId, items[], totalAmount, discount, shippingAddress, paymentStatus, orderStatus, createdAt
+Cart: userId/guestSessionId, items[] (productId, qty, variant)
+Review: id, productId, userId, rating, comment, verifiedBuyer, status (approved/pending)
+Coupon: id, code, type (flat/percent), value, minOrderValue, expiryDate, usageLimit, usedCount
+Wishlist: userId, productIds[]
+7. Suggested Tech Stack (Next.js ecosystem)
+Frontend/Backend: Next.js (App Router), React
+Styling: Tailwind CSS
+Database: PostgreSQL (via Prisma ORM) or MongoDB (via Mongoose) — Postgres recommended for relational order/product data
+Auth: NextAuth.js (Auth.js) — with a custom signIn callback that checks the logged-in user's email against a whitelist before allowing access to /admin/* routes; enforced again in middleware so it can't be bypassed by directly hitting an admin URL
+Image storage: Cloudinary or AWS S3
+Payments: None for V1 (COD only). Razorpay (India) to be added in a future phase once ready to accept online payments.
+Email: Resend or Nodemailer
+Hosting (pre-domain phase): Vercel free tier with a .vercel.app subdomain — perfect for your "no domain yet" phase
+Admin bulk upload: CSV/Excel parsing via papaparse or xlsx
+8. Phased Rollout Plan
+Phase	What it includes
+Phase 0 (Now)	Build product catalog + admin panel first, so you can start uploading products immediately, even without a domain (use Vercel's free subdomain)
+Phase 1	Add cart, wishlist, reviews, coupons, customer accounts
+Phase 2	Integrate real payment gateway (currently COD-only) + shipping logic
+Phase 3	Buy domain, go live, connect analytics (Google Analytics/Meta Pixel), set up email/SMS notifications
+Phase 4 (Future)	Consider multi-vendor support, mobile app, recommendation engine using order history
+9. Success Metrics (post-launch)
+Conversion rate (visits → orders)
+Cart abandonment rate
+Average order value
+Repeat purchase rate
+Page load speed / Core Web Vitals
+10. Decisions Made / Still Open
+
+Decided:
+
+✅ Starting category: T-Shirts only, organized into multiple sub-categories (variant types will mainly be Size and Color)
+✅ Payments: COD only for V1 — payment gateway added in a future phase
+✅ Blog/content section for SEO: decision deferred — to be revisited once the working website (catalog + storefront + admin) is complete and functional

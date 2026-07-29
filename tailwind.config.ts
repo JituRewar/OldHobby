@@ -17,47 +17,28 @@ const config: Config = {
       },
     },
     extend: {
-      fontFamily: {
-        satoshi: ["var(--font-satoshi)", "sans-serif"],
-      },
-      fontSize: {
-        "token-xs": "var(--font-size-xs)",
-        "token-sm": "var(--font-size-sm)",
-        "token-md": "var(--font-size-md)",
-        "token-lg": "var(--font-size-lg)",
-        "token-xl": "var(--font-size-xl)",
-        "token-2xl": "var(--font-size-2xl)",
-        "token-3xl": "var(--font-size-3xl)",
-        "token-4xl": "var(--font-size-4xl)",
-      },
-      borderRadius: {
-        "token-xs": "var(--radius-xs)",
-        "token-sm": "var(--radius-sm)",
-        "token-md": "var(--radius-md)",
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
-      },
-      boxShadow: {
-        "token-1": "var(--shadow-1)",
-        "token-2": "var(--shadow-2)",
-        "token-3": "var(--shadow-3)",
-        "token-4": "var(--shadow-4)",
-      },
       colors: {
+        primary: {
+          DEFAULT: "#1B1B1B",
+          foreground: "#FAF9F6",
+        },
+        secondary: {
+          DEFAULT: "#5E5E5E",
+          foreground: "#FAF9F6",
+        },
+        background: "#FAF9F6",
+        surface: "#F4F2EE",
+        accent: {
+          DEFAULT: "#3E6653",
+          foreground: "#FFFFFF",
+        },
+        outline: "#D1D1D1",
+        "on-background": "#1B1B1B",
+        "on-surface": "#1B1B1B",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
@@ -65,10 +46,6 @@ const config: Config = {
         muted: {
           DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",
@@ -78,6 +55,19 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+      },
+      spacing: {
+        "container-max": "1440px",
+        "margin-mobile": "24px",
+        "gutter": "32px",
+        "margin-desktop": "80px",
+      },
+      fontFamily: {
+        label: ["var(--font-inter)", "Inter", "sans-serif"],
+        headline: ["var(--font-playfair)", "Playfair Display", "serif"],
+        display: ["var(--font-playfair)", "Playfair Display", "serif"],
+        body: ["var(--font-inter)", "Inter", "sans-serif"],
+        satoshi: ["var(--font-satoshi)", "sans-serif"],
       },
       keyframes: {
         "accordion-down": {

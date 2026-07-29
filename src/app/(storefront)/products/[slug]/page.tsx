@@ -6,7 +6,11 @@ import { formatPrice } from '@/lib/utils';
 import { ProductGallery } from '@/components/storefront/product-gallery';
 import { PdpInteractivePanel } from '@/components/storefront/pdp-interactive-panel';
 import { ProductCard } from '@/components/storefront/product-card';
+import { PdpReviewSection } from '@/components/storefront/pdp-review-section';
+import { RecentlyViewed } from '@/components/storefront/recently-viewed';
 import { ShieldCheck, Truck, RefreshCw, Sparkles, ChevronRight } from 'lucide-react';
+
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -57,19 +61,27 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  // Related products query (same category)
-  const relatedProducts = await prisma.product.findMany({
-    where: {
-      status: 'PUBLISHED',
-      categoryId: product.categoryId,
-      id: { not: product.id },
-    },
-    take: 4,
-    include: {
-      category: true,
-      images: { orderBy: { displayOrder: 'asc' } },
-    },
-  });
+  const [relatedProducts, approvedReviews] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        status: 'PUBLISHED',
+        categoryId: product.categoryId,
+        id: { not: product.id },
+      },
+      take: 4,
+      include: {
+        category: true,
+        images: { orderBy: { displayOrder: 'asc' } },
+      },
+    }),
+    prisma.review.findMany({
+      where: {
+        productId: product.id,
+        status: 'APPROVED',
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
 
   const formattedProduct = {
     id: product.id,
@@ -97,7 +109,7 @@ export default async function ProductDetailPage({
   const isOutOfStock = product.stockQuantity <= 0;
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-12 font-body max-w-container-max mx-auto pt-28 pb-16 px-6 md:px-margin-desktop">
       {/* Breadcrumb Navigation */}
       <nav className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
@@ -211,6 +223,31 @@ export default async function ProductDetailPage({
           </div>
         </section>
       )}
+
+      {/* Recently Viewed History */}
+      <RecentlyViewed
+        currentProduct={{
+          id: product.id,
+          slug: product.slug,
+          title: product.title,
+          basePrice: Number(product.basePrice),
+          discountPrice: product.discountPrice ? Number(product.discountPrice) : null,
+          image: product.images[0]?.url,
+        }}
+      />
+
+      {/* Customer Reviews Section */}
+      <PdpReviewSection
+        productId={product.id}
+        reviews={approvedReviews.map((r) => ({
+          id: r.id,
+          authorName: r.authorName,
+          rating: r.rating,
+          comment: r.comment,
+          isVerified: r.isVerified,
+          createdAt: r.createdAt.toISOString(),
+        }))}
+      />
     </div>
   );
 }

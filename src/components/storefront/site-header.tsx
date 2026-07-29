@@ -1,96 +1,127 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconsaxBag, IconsaxSparkles, IconsaxShieldCheck, IconsaxSync } from '@/components/ui/iconsax';
-import { SVGatorSyncPulseRing } from '@/components/ui/animated-svg';
-import { CartTrigger } from './cart-trigger';
+import { useSession, signOut } from 'next-auth/react';
+import { useCartStore } from '@/lib/store/cart-store';
 import { useSyncStore } from '@/lib/store/sync-store';
 
+import { SearchModal } from './search-modal';
+
 export function SiteHeader() {
+  const { data: session } = useSession();
+  const { itemCount, openCart } = useCartStore();
   const { isSyncing } = useSyncStore();
+  const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  const totalCount = itemCount();
+
+  useEffect(() => {
+    setMounted(true);
+    const handleScroll = () => {
+      if (window.scrollY > 50) {
+        setScrolled(true);
+      } else {
+        setScrolled(false);
+      }
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#1e293b] bg-[#020617]/90 backdrop-blur-md font-satoshi">
-      {/* Announcement Banner */}
-      <div className="bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-600 text-white text-[11px] font-bold py-1.5 px-4 text-center tracking-wider uppercase flex items-center justify-center gap-2">
-        <IconsaxSparkles size={14} className="animate-pulse" />
-        <span>Free Inspected Shipping on All Vintage Gear · Authenticity Guaranteed</span>
-        <div className="hidden sm:flex items-center gap-1 ml-3 pl-3 border-l border-white/20 text-sky-200">
-          <SVGatorSyncPulseRing size={14} />
-          <span>{isSyncing ? 'Syncing Everywhere...' : 'Live Sync Active'}</span>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand Logo */}
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 font-extrabold text-xl tracking-tight text-white group focus-visible:ring-2 focus-visible:ring-sky-400 rounded-lg p-1"
-          aria-label="OldHobby Storefront Home"
-        >
-          <div className="h-9 w-9 rounded-full bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 group-hover:bg-sky-500 group-hover:text-slate-950 transition-all duration-200 shadow-token-1">
-            <IconsaxBag size={20} />
-          </div>
-          <span>
-            Old<span className="text-sky-400">Hobby</span>
-          </span>
-        </Link>
-
-        {/* Navigation Links */}
-        <nav className="hidden md:flex items-center gap-7 text-[14px] font-medium text-slate-400" aria-label="Main Navigation">
-          <Link
-            href="/products"
-            className="hover:text-white transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-2 py-1"
-          >
-            Catalog & Shop
-          </Link>
-          <Link
-            href="/products?category=vintage-cameras"
-            className="hover:text-white transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-2 py-1"
-          >
-            Cameras
-          </Link>
-          <Link
-            href="/products?category=retro-gaming"
-            className="hover:text-white transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-2 py-1"
-          >
-            Retro Gaming
-          </Link>
-          <Link
-            href="/products?category=vinyl-records"
-            className="hover:text-white transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-2 py-1"
-          >
-            Vinyl Records
-          </Link>
-          <Link
-            href="/products?category=antique-instruments"
-            className="hover:text-white transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-2 py-1"
-          >
-            Instruments
-          </Link>
-        </nav>
-
-        {/* Header Actions */}
-        <div className="flex items-center gap-3">
-          {/* Real-time Sync Indicator pill */}
-          <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full">
-            <IconsaxSync size={14} className={isSyncing ? 'animate-spin text-sky-400' : 'text-slate-500'} />
-            <span>Cross-Tab Sync</span>
+    <>
+      <nav
+        id="navbar"
+        className={`fixed top-0 w-full z-50 border-b border-primary/5 bg-background/70 backdrop-blur-xl transition-all duration-500 ${
+          scrolled ? 'py-3.5 bg-background/90 shadow-sm' : 'py-5'
+        }`}
+      >
+        <div className="flex justify-between items-center px-6 md:px-margin-desktop w-full max-w-container-max mx-auto">
+          <div className="flex items-center gap-12">
+            <Link
+              href="/"
+              className="font-display text-xl uppercase tracking-[0.25em] text-primary hover:text-accent transition-colors"
+            >
+              OLDHOBBY
+            </Link>
+            <div className="hidden md:flex gap-8">
+              <Link
+                href="/products"
+                className="font-label text-[11px] uppercase tracking-[0.2em] text-primary hover:text-accent transition-colors pb-1 border-b border-transparent hover:border-accent"
+              >
+                Shop
+              </Link>
+              <Link
+                href="/products?category=oversized-fits"
+                className="font-label text-[11px] uppercase tracking-[0.2em] text-secondary hover:text-accent transition-colors duration-300"
+              >
+                Collections
+              </Link>
+              <Link
+                href="/wishlist"
+                className="font-label text-[11px] uppercase tracking-[0.2em] text-secondary hover:text-accent transition-colors duration-300"
+              >
+                Wishlist
+              </Link>
+            </div>
           </div>
 
-          {/* Dynamic Cart Trigger */}
-          <CartTrigger />
+          <div className="flex items-center gap-6">
+            {isSyncing && (
+              <span className="hidden lg:inline-block text-[10px] font-label uppercase tracking-widest text-accent animate-pulse">
+                Live Syncing...
+              </span>
+            )}
 
-          {/* Admin Panel shortcut */}
-          <Link
-            href="/admin"
-            className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-bold text-sky-400 bg-sky-500/10 hover:bg-sky-500 hover:text-slate-950 px-3.5 py-1.5 rounded-full border border-sky-500/30 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-sky-400"
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="hover:text-accent transition-colors flex items-center"
+              title="Search Catalog"
+            >
+              <span className="material-symbols-outlined">search</span>
+            </button>
+
+          {session?.user ? (
+            <Link
+              href="/account"
+              className="hover:text-accent transition-colors flex items-center gap-1.5"
+              title="My Account"
+            >
+              <span className="material-symbols-outlined">person</span>
+              <span className="hidden xl:inline text-[11px] font-label uppercase tracking-wider text-secondary">
+                {session.user.name?.split(' ')[0] || 'Account'}
+              </span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="hover:text-accent transition-colors flex items-center"
+              title="Sign In"
+            >
+              <span className="material-symbols-outlined">person</span>
+            </Link>
+          )}
+
+          <button
+            onClick={openCart}
+            className="hover:text-accent transition-colors relative flex items-center"
+            title="Shopping Cart"
           >
-            <IconsaxShieldCheck size={16} /> Admin Panel
-          </Link>
+            <span className="material-symbols-outlined">shopping_bag</span>
+            <span
+              suppressHydrationWarning
+              className="absolute -top-1 -right-1 bg-primary text-white text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center font-medium"
+            >
+              {mounted ? totalCount : 0}
+            </span>
+          </button>
         </div>
       </div>
-    </header>
+    </nav>
+    <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+    </>
   );
 }
-

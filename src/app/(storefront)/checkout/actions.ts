@@ -79,8 +79,33 @@ export async function createOrder(formData: FormData) {
         });
       }
 
-      const shippingCost = calculatedTotal >= 150 ? 0 : 15;
-      const finalTotal = calculatedTotal + shippingCost;
+      const couponCode = formData.get('couponCode') as string | null;
+      let discountAmount = 0;
+
+      if (couponCode) {
+        const cleanCode = couponCode.toUpperCase().trim();
+        const coupon = await tx.coupon.findUnique({
+          where: { code: cleanCode, isActive: true },
+        });
+
+        if (coupon) {
+          if (coupon.discountType === 'PERCENTAGE') {
+            discountAmount = (calculatedTotal * Number(coupon.discountValue)) / 100;
+          } else if (coupon.discountType === 'FLAT_AMOUNT') {
+            discountAmount = Math.min(calculatedTotal, Number(coupon.discountValue));
+          } else if (coupon.discountType === 'FREE_SHIPPING') {
+            discountAmount = 0;
+          }
+
+          await tx.coupon.update({
+            where: { id: coupon.id },
+            data: { usedCount: { increment: 1 } },
+          });
+        }
+      }
+
+      const shippingCost = calculatedTotal >= 150 || couponCode === 'FREESHIP' ? 0 : 15;
+      const finalTotal = Math.max(0, calculatedTotal + shippingCost - discountAmount);
 
       const order = await tx.order.create({
         data: {
@@ -88,6 +113,8 @@ export async function createOrder(formData: FormData) {
           guestEmail: data.guestEmail,
           shippingAddress: data.shippingAddress,
           totalAmount: finalTotal,
+          discountAmount: Math.round(discountAmount * 100) / 100,
+          couponCode: couponCode ? couponCode.toUpperCase().trim() : null,
           paymentStatus: 'PAID',
           shippingStatus: 'PENDING',
           razorpayOrderId: `order_local_${Date.now()}`,

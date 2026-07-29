@@ -9,15 +9,16 @@ export default function StorefrontLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#020617] text-white font-satoshi selection:bg-sky-500 selection:text-slate-950">
+    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#1B1B1B] font-body selection:bg-[#3E6653] selection:text-white">
       <SiteHeader />
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 w-full">
         {children}
-      </div>
+      </main>
       <CartDrawer />
       <SVGatorLiveSyncNotificationBadge />
       <SiteFooter />
     </div>
   );
 }
+
 
