@@ -215,7 +215,7 @@ export function CategoryManagerClient({ initialCategories }: { initialCategories
                   
                   {editPosterUrl ? (
                     <div className="relative aspect-[3/2] w-full rounded-xl overflow-hidden border border-border group bg-slate-50">
-                      <Image src={editPosterUrl} alt="Poster preview" fill className="object-cover" />
+                      <Image src={editPosterUrl} alt="Poster preview" fill className="object-cover" sizes="(max-width: 768px) 100vw, 300px" />
                       <button
                         type="button"
                         onClick={() => setEditPosterUrl(null)}
@@ -310,7 +310,7 @@ export function CategoryManagerClient({ initialCategories }: { initialCategories
                 
                 {posterUrl ? (
                   <div className="relative aspect-[3/2] w-full rounded-xl overflow-hidden border border-border group bg-slate-50">
-                    <Image src={posterUrl} alt="Poster preview" fill className="object-cover" />
+                    <Image src={posterUrl} alt="Poster preview" fill className="object-cover" sizes="(max-width: 768px) 100vw, 300px" />
                     <button
                       type="button"
                       onClick={() => setPosterUrl(null)}
@@ -379,7 +379,7 @@ export function CategoryManagerClient({ initialCategories }: { initialCategories
                 <div className="flex items-start gap-4">
                   {cat.posterUrl ? (
                     <div className="relative aspect-[3/2] w-16 h-12 rounded-lg overflow-hidden border border-border shrink-0 bg-slate-100">
-                      <Image src={cat.posterUrl} alt={cat.name} fill className="object-cover" />
+                      <Image src={cat.posterUrl} alt={cat.name} fill className="object-cover" sizes="80px" />
                     </div>
                   ) : (
                     <div className="aspect-[3/2] w-16 h-12 rounded-lg border-2 border-dashed border-border shrink-0 flex items-center justify-center bg-slate-50 text-[10px] text-muted-foreground font-medium">

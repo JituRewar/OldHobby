@@ -14,6 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         select: { slug: true, updatedAt: true },
       }),
       prisma.category.findMany({
+        where: {
+          NOT: { slug: 'archive' },
+        },
         select: { slug: true, updatedAt: true },
       }),
     ]);

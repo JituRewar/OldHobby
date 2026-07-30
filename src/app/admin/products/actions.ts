@@ -19,7 +19,7 @@ const ProductInputSchema = z.object({
   images: z
     .array(
       z.object({
-        url: z.string().url('Must be a valid image URL'),
+        url: z.string().min(1, 'Image URL/Path is required'),
         altText: z.string().optional().nullable(),
         displayOrder: z.number().int().default(0),
       })
@@ -300,7 +300,7 @@ export async function archiveProduct(productId: string) {
   }
 }
 
-export async function deleteProduct(productId: string) {
+export async function deleteProduct(productId: string): Promise<{ success: boolean; archived?: boolean; error?: string }> {
   const actorEmail = await assertAdmin();
 
   try {
@@ -309,7 +309,11 @@ export async function deleteProduct(productId: string) {
     });
 
     if (orderItemsCount > 0) {
-      return archiveProduct(productId);
+      const res = await archiveProduct(productId);
+      if (res.success) {
+        return { success: true, archived: true };
+      }
+      return res;
     }
 
     const product = await prisma.product.delete({

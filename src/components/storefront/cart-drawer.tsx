@@ -37,10 +37,6 @@ export function CartDrawer() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-bold text-[#264e3d] bg-[#264e3d]/10 px-2.5 py-1 rounded-full border border-[#264e3d]/20 uppercase tracking-widest">
-              <SVGatorSyncPulseRing size={14} />
-              <span>{isSyncing ? 'Syncing...' : 'Live Sync'}</span>
-            </div>
             <button
               type="button"
               onClick={closeCart}

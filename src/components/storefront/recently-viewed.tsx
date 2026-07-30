@@ -24,13 +24,34 @@ export function RecentlyViewed({ currentProduct }: { currentProduct: SimpleProdu
       let items: SimpleProduct[] = stored ? JSON.parse(stored) : [];
 
       // Filter out current product
-      items = items.filter((i) => i.id !== currentProduct.id);
+      const otherItems = items.filter((i) => i.id !== currentProduct.id);
 
-      setRecentItems(items.slice(0, 4));
+      // Render other items immediately to maintain fast UI responsiveness
+      setRecentItems(otherItems.slice(0, 4));
 
-      // Add current product to top of history
-      const updated = [currentProduct, ...items.filter((i) => i.id !== currentProduct.id)].slice(0, 8);
-      localStorage.setItem('oldhobby_recently_viewed', JSON.stringify(updated));
+      if (otherItems.length > 0) {
+        const ids = otherItems.map((i) => i.id).join(',');
+        fetch(`/api/products/validate?ids=${encodeURIComponent(ids)}`)
+          .then((res) => {
+            if (res.ok) return res.json();
+            throw new Error('Validation failed');
+          })
+          .then((data) => {
+            const validIds = data.validIds || [];
+            const validatedOther = otherItems.filter((i) => validIds.includes(i.id));
+            setRecentItems(validatedOther.slice(0, 4));
+
+            // Save the validated list + currentProduct to localStorage
+            const updated = [currentProduct, ...validatedOther].slice(0, 8);
+            localStorage.setItem('oldhobby_recently_viewed', JSON.stringify(updated));
+          })
+          .catch((err) => {
+            console.error('Recently viewed validation error:', err);
+          });
+      } else {
+        const updated = [currentProduct].slice(0, 8);
+        localStorage.setItem('oldhobby_recently_viewed', JSON.stringify(updated));
+      }
     } catch {
       // Ignore storage error
     }
@@ -58,6 +79,7 @@ export function RecentlyViewed({ currentProduct }: { currentProduct: SimpleProdu
                   alt={item.title}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  sizes="(max-width: 640px) 50vw, 25vw"
                 />
               ) : (
                 <div className="h-full flex items-center justify-center text-xs text-muted-foreground">

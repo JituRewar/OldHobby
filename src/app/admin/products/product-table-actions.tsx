@@ -1,19 +1,34 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { deleteProduct } from './actions';
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
 
 export default function ProductTableActions({ productId, productTitle }: { productId: string; productTitle: string }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   const handleDelete = async () => {
     if (!confirm(`Are you sure you want to delete/archive "${productTitle}"?`)) return;
 
     setLoading(true);
-    await deleteProduct(productId);
-    setLoading(false);
+    try {
+      const res = await deleteProduct(productId);
+      if (res?.success) {
+        if (res.archived) {
+          alert('Product has order history, so it was archived instead of deleted.');
+        }
+        router.refresh();
+      } else {
+        alert(res?.error || 'Failed to delete product.');
+      }
+    } catch (err: any) {
+      alert(err?.message || 'An error occurred during deletion.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

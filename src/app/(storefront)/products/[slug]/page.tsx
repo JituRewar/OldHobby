@@ -147,7 +147,6 @@ export default async function ProductDetailPage({
             <h1 className="font-display text-4xl sm:text-5xl leading-tight font-normal text-primary">
               {product.title}
             </h1>
-            <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#5e5e5e]">SKU: {product.sku}</p>
           </div>
 
           {/* Pricing & Stock Badges */}

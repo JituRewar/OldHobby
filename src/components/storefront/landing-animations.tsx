@@ -4,38 +4,56 @@ import { useEffect } from 'react';
 
 export function LandingAnimations({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    // Reveal hero content smoothly on load
-    const timer = setTimeout(() => {
-      const hero = document.getElementById('hero-content');
-      if (hero) {
-        hero.classList.remove('opacity-0', 'translate-y-8');
-        hero.classList.add('opacity-100', 'translate-y-0');
-      }
-    }, 300);
+    // Scroll reveal observer for elements
+    // Trigger when 10% of the element is visible in the viewport
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
 
-    // Scroll reveal observer for sections
-    const observerOptions = { threshold: 0.15 };
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add('opacity-100', 'translate-y-0');
+          entry.target.classList.add('active');
+        } else {
+          entry.target.classList.remove('active');
         }
       });
     }, observerOptions);
 
-    const animatedElements = document.querySelectorAll('section > div');
-    animatedElements.forEach((el) => {
-      if (el.id !== 'hero-content') {
-        el.classList.add('transition-all', 'duration-1000', 'opacity-0', 'translate-y-12');
-        observer.observe(el);
-      }
+    const elementsToObserve: HTMLElement[] = [];
+
+    // 1. Observe Hero Content
+    const hero = document.getElementById('hero-content');
+    if (hero) {
+      elementsToObserve.push(hero);
+    }
+
+    // 2. Observe all elements explicitly marked with .reveal
+    const reveals = document.querySelectorAll('.reveal');
+    reveals.forEach((el) => {
+      elementsToObserve.push(el as HTMLElement);
+    });
+
+    // 3. Observe section-level divs if they don't contain any inner .reveal elements
+    const sectionContainers = document.querySelectorAll('section > div');
+    sectionContainers.forEach((el) => {
+      if (el.id === 'hero-content' || el.querySelector('#hero-content')) return;
+      if (el.classList.contains('reveal') || el.querySelector('.reveal')) return;
+      elementsToObserve.push(el as HTMLElement);
+    });
+
+    // Initialize all targets with scroll-reveal and start observing
+    elementsToObserve.forEach((el) => {
+      el.classList.add('scroll-reveal');
+      observer.observe(el);
     });
 
     return () => {
-      clearTimeout(timer);
       observer.disconnect();
     };
   }, []);
 
   return <>{children}</>;
 }
+

@@ -6,6 +6,7 @@ export const revalidate = 60;
 
 type SearchParams = {
   category?: string;
+  q?: string;
 };
 
 export default async function ProductCatalogPage({
@@ -15,6 +16,7 @@ export default async function ProductCatalogPage({
 }) {
   const params = await searchParams;
   const activeCategorySlug = params.category;
+  const q = params.q;
 
   let dbCategories: any[] = [];
   let dbProducts: any[] = [];
@@ -22,12 +24,22 @@ export default async function ProductCatalogPage({
   try {
     const [fetchedCategories, fetchedProducts] = await Promise.all([
       prisma.category.findMany({
+        where: {
+          NOT: { slug: 'archive' },
+        },
         orderBy: { name: 'asc' },
       }),
       prisma.product.findMany({
         where: {
           status: 'PUBLISHED',
           ...(activeCategorySlug ? { category: { slug: activeCategorySlug } } : {}),
+          ...(q ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' } },
+              { description: { contains: q, mode: 'insensitive' } },
+              { category: { name: { contains: q, mode: 'insensitive' } } },
+            ],
+          } : {}),
         },
         orderBy: { createdAt: 'desc' },
         include: {
@@ -45,7 +57,11 @@ export default async function ProductCatalogPage({
 
   // Active Category Name calculation
   const activeCategoryObj = dbCategories.find((c) => c.slug === activeCategorySlug);
-  const catalogTitle = activeCategoryObj ? activeCategoryObj.name : 'Shop All';
+  const catalogTitle = q
+    ? `Search Results for "${q}"`
+    : activeCategoryObj
+      ? activeCategoryObj.name
+      : 'Shop All';
 
   return (
     <main className="max-w-container-max mx-auto px-6 md:px-margin-desktop flex flex-col md:flex-row min-h-screen pt-28 pb-32 font-body text-on-background">
@@ -60,11 +76,10 @@ export default async function ProductCatalogPage({
           <li>
             <Link
               href="/products"
-              className={`transition-all cursor-pointer ${
-                !activeCategorySlug
-                  ? 'font-bold text-primary underline underline-offset-8'
-                  : 'text-secondary hover:text-primary'
-              }`}
+              className={`transition-all cursor-pointer ${!activeCategorySlug && !q
+                ? 'font-bold text-primary underline underline-offset-8'
+                : 'text-secondary hover:text-primary'
+                }`}
             >
               All T-Shirts
             </Link>
@@ -75,11 +90,10 @@ export default async function ProductCatalogPage({
               <li key={cat.id}>
                 <Link
                   href={`/products?category=${cat.slug}`}
-                  className={`transition-all cursor-pointer ${
-                    isActive
-                      ? 'font-bold text-primary underline underline-offset-8'
-                      : 'text-secondary hover:text-primary'
-                  }`}
+                  className={`transition-all cursor-pointer ${isActive
+                    ? 'font-bold text-primary underline underline-offset-8'
+                    : 'text-secondary hover:text-primary'
+                    }`}
                 >
                   {cat.name}
                 </Link>
@@ -97,6 +111,20 @@ export default async function ProductCatalogPage({
             Showing {dbProducts.length} {dbProducts.length === 1 ? 'product' : 'products'}
           </p>
         </div>
+
+        {q && (
+          <div className="mb-6 flex items-center gap-2">
+            <span className="text-xs font-label text-secondary uppercase tracking-wider">
+              Filtered by search
+            </span>
+            <Link
+              href={activeCategorySlug ? `/products?category=${activeCategorySlug}` : "/products"}
+              className="text-xs font-label text-accent uppercase tracking-wider hover:underline flex items-center gap-1"
+            >
+              (Clear Search <span className="material-symbols-outlined text-[12px] inline-block align-middle">close</span>)
+            </Link>
+          </div>
+        )}
 
         {dbProducts.length === 0 ? (
           <div className="py-20 text-center space-y-4 bg-surface-container-low border border-primary/5 p-12">

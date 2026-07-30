@@ -144,15 +144,65 @@ export async function deleteCategory(categoryId: string) {
   const actorEmail = await assertAdmin();
 
   try {
-    const productCount = await prisma.product.count({
-      where: { categoryId },
+    // Prevent deleting the system "Archive" category
+    const categoryToClose = await prisma.category.findUnique({
+      where: { id: categoryId },
+      select: { slug: true }
     });
-
-    if (productCount > 0) {
+    if (categoryToClose?.slug === 'archive') {
       return {
         success: false,
-        error: `Cannot delete category because ${productCount} products are tagged with it. Re-assign products first.`,
+        error: 'Cannot delete the system "Archive" category.',
       };
+    }
+
+    const activeProductCount = await prisma.product.count({
+      where: {
+        categoryId,
+        status: { not: 'ARCHIVED' },
+      },
+    });
+
+    if (activeProductCount > 0) {
+      return {
+        success: false,
+        error: `Cannot delete category because ${activeProductCount} active products are tagged with it. Re-assign active products first.`,
+      };
+    }
+
+    const archivedProductCount = await prisma.product.count({
+      where: {
+        categoryId,
+        status: 'ARCHIVED',
+      },
+    });
+
+    if (archivedProductCount > 0) {
+      // Find or create a default "Archive" category to move the archived products to
+      let archiveCategory = await prisma.category.findUnique({
+        where: { slug: 'archive' },
+      });
+
+      if (!archiveCategory) {
+        archiveCategory = await prisma.category.create({
+          data: {
+            name: 'Archive',
+            slug: 'archive',
+            showInShopByFit: false,
+          },
+        });
+      }
+
+      // Reassign all archived products under the current category to the system "Archive" category
+      await prisma.product.updateMany({
+        where: {
+          categoryId,
+          status: 'ARCHIVED',
+        },
+        data: {
+          categoryId: archiveCategory.id,
+        },
+      });
     }
 
     const category = await prisma.category.delete({

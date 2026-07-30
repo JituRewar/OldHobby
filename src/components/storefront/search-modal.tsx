@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { formatPrice } from '@/lib/utils';
 
 export function SearchModal({
@@ -12,6 +13,7 @@ export function SearchModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -45,7 +47,16 @@ export function SearchModal({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/60 backdrop-blur-md font-body">
       <div className="bg-[#FAF9F6] border border-primary/10 w-full max-w-2xl shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex items-center justify-between border-b border-primary/10 pb-4 mb-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (query.trim()) {
+              router.push(`/products?q=${encodeURIComponent(query.trim())}`);
+              onClose();
+            }
+          }}
+          className="flex items-center justify-between border-b border-primary/10 pb-4 mb-4"
+        >
           <div className="flex items-center gap-3 flex-1">
             <span className="material-symbols-outlined text-primary/60 text-2xl">search</span>
             <input
@@ -58,13 +69,18 @@ export function SearchModal({
             />
           </div>
           <button
+            type="submit"
+            className="hidden"
+          />
+          <button
+            type="button"
             onClick={onClose}
             className="p-1 hover:text-accent transition-colors"
             title="Close Search"
           >
             <span className="material-symbols-outlined text-2xl">close</span>
           </button>
-        </div>
+        </form>
 
         <div className="max-h-[60vh] overflow-y-auto space-y-3 pr-1">
           {loading && (
@@ -89,7 +105,7 @@ export function SearchModal({
               >
                 <div className="relative h-14 w-12 bg-surface overflow-hidden shrink-0">
                   {p.images[0]?.url && (
-                    <Image src={p.images[0].url} alt={p.title} fill className="object-cover" />
+                    <Image src={p.images[0].url} alt={p.title} fill className="object-cover" sizes="48px" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

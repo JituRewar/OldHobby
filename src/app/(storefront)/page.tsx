@@ -51,7 +51,7 @@ export default async function StorefrontHomePage() {
         ? 'https://lh3.googleusercontent.com/aida-public/AB6AXuCu_wm2zeLvKQR4zweK7kfdmOqAwgSSC-KeaApj8Y3s3aeDYAVYkBnGFtcZoYnkXpiPnM-Z_MtOcKNiTUYRkMxOXMT635PMddK9R02TC92eSTytyCJA7eZ3AJeyJs-LkiiX0wpynt2R_owGqtGy1giy-oEJzqGaxyzoxMjAEGLj_sPHVEZX_wYjfRuWwFz3Bo82kuLYQnG9Ct2wAOXTVTh_v9JRQpSuvrdWIBZE4Va2iEIyNQxDmDnWkWN__mGZBxZeAzn_OLP3ZVs'
         : 'https://lh3.googleusercontent.com/aida-public/AB6AXuBLvGM1E38oHS7Qal8NC19LrdUjxEv0TuaDqIWgLsel-7RdB3GrLYwG52vdMP13vOSr9-wEYuN5jMf6e4pNVF8L-OGMjCupu-THHbsYwAUD-Tq2FHBxBGs1Qppg2EJuoRrb-9pbsvSwp_Wh6IwY3Aj9PirA8n3VEXBb2xAlmTTIclb_syNXczxDw6FjrnN95RXLDQrNsxQdfm8XlW_NQv6lyBCLFYXX199ef35v6lSVj7JGUAwwI5KFyHC5FHqOzPgTKBfGkWbD338'),
     desc: idx === 0
-      ? 'Short cropped, wide body.'
+      ? ''
       : idx === 1
         ? 'The classic proportions.'
         : 'Dropped shoulders, effortless drape.',
@@ -60,7 +60,7 @@ export default async function StorefrontHomePage() {
       name: 'Boxy',
       slug: 'heavyweight-crewneck',
       img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD9IL0sS6_ldSqdJsu2a-eeTPiFFcvQJaoSXhRpa_sBw2xOYJWvXx4T40Sm0FU3ZnyLkSwIsGSwguBmaa7Udy_vLk8UdRW4f3HkGVFeBn568a-cK8sUU2b0t9Mb0hUTvR8UajHmY89O-lDjKsaedfRvD80dzo6rsO3Jgb3EjdEEd9EvNVEhFD7I0cm-6onYfl5RhBbUvTPahaSq8x7ovcQdmTFXPjIarR2g8czo_eAutdxdBsgrbTRULCu2gIV45lE0A37OObPNJpc',
-      desc: 'Short cropped, wide body.',
+      desc: '',
     },
     {
       name: 'Regular',
@@ -148,11 +148,9 @@ export default async function StorefrontHomePage() {
           <div className="relative z-20 flex flex-col justify-center h-full px-6 md:px-margin-desktop w-full max-w-container-max mx-auto pt-20">
             <div
               id="hero-content"
-              className="max-w-2xl opacity-0 translate-y-8 transition-all duration-1000 ease-out"
+              className="max-w-2xl"
             >
-              <span className="font-label text-[10px] uppercase tracking-[0.5em] text-[#264e3d] mb-6 block font-semibold">
-                Series 01 / Essentials
-              </span>
+
               <h1 className="font-display text-5xl md:text-8xl leading-[0.9] tracking-tight mb-8">
                 Wear Your <br />
                 <span className="italic font-light text-primary">Identity.</span>
@@ -183,10 +181,10 @@ export default async function StorefrontHomePage() {
                     verified
                   </span>
                   <h3 className="font-display text-xl text-primary mb-4 font-normal transition-all duration-500 group-hover:translate-x-1">
-                    400 GSM Cotton
+                    180 GSM Cotton
                   </h3>
                   <p className="font-body text-[13px] text-secondary leading-relaxed font-light transition-colors duration-500 group-hover:text-primary">
-                    Industrial strength durability with a cashmere-like handfeel.
+                    Perfectly balanced for everyday comfort and long-lasting wear.
                   </p>
                 </div>
                 <div className="mt-6 w-8 group-hover:w-full h-[2px] bg-[#264e3d]/20 group-hover:bg-[#264e3d] transition-all duration-700 rounded-full" />
@@ -248,22 +246,13 @@ export default async function StorefrontHomePage() {
           <div className="max-w-container-max mx-auto px-6 md:px-margin-desktop">
             <div className="flex flex-col md:flex-row justify-between items-end mb-24 reveal">
               <div className="max-w-xl">
-                <span className="font-label text-[10px] uppercase tracking-[0.4em] text-[#264e3d] mb-4 block font-semibold">
-                  Curation
-                </span>
+
                 <h2 className="font-display text-4xl md:text-6xl tracking-tight leading-[1.1] font-normal">
                   The Taxonomy <br />
                   of Fit
                 </h2>
               </div>
-              <a
-                href="https://wa.me/919624834116?text=Hello%20OldHobby!%20I%27d%20like%20to%20get%20size%20recommendations%20and%20view%20your%20fit%20guide."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden md:block font-label text-[11px] uppercase tracking-[0.3em] border-b border-primary/20 pb-2 hover:border-[#264e3d] transition-colors"
-              >
-                View Size Guide
-              </a>
+
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
               {fitCategories.map((cat: any, idx: number) => {
@@ -388,9 +377,7 @@ export default async function StorefrontHomePage() {
         <section className="py-32 md:py-48 bg-background relative overflow-hidden">
           <div className="max-w-container-max mx-auto px-6 md:px-margin-desktop grid grid-cols-1 md:grid-cols-2 items-center gap-24">
             <div className="reveal">
-              <span className="font-label text-[10px] uppercase tracking-[0.5em] text-[#264e3d] mb-8 block font-semibold">
-                Service
-              </span>
+
               <h2 className="font-display text-4xl md:text-6xl mb-10 leading-[1.1] tracking-tight">
                 Personal <br />
                 <span className="italic font-light">Concierge.</span>

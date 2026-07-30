@@ -113,6 +113,7 @@ export function WhatsappModal({
                 alt={product.title} 
                 fill 
                 className="object-cover"
+                sizes="64px"
               />
             </div>
           )}
