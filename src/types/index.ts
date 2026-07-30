@@ -68,4 +68,6 @@ export interface CartItem {
   imageUrl: string;
   quantity: number;
   maxStock: number;
+  variantId?: string;
+  size?: string;
 }

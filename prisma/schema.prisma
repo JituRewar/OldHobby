@@ -57,6 +57,9 @@ model User {
   emailVerified DateTime?
   image         String?
   role          Role      @default(CUSTOMER)
+  passwordHash  String?
+  resetToken    String?   @unique
+  resetTokenExpires DateTime?
 
   accounts Account[]
   sessions Session[]
@@ -112,10 +115,12 @@ model VerificationToken {
 // ---------- CATALOG ----------
 
 model Category {
-  id       String  @id @default(cuid())
-  name     String
-  slug     String  @unique
-  parentId String?
+  id              String  @id @default(cuid())
+  name            String
+  slug            String  @unique
+  parentId        String?
+  posterUrl       String?
+  showInShopByFit Boolean @default(false)
 
   parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children Category[] @relation("CategoryHierarchy")

@@ -1,5 +1,6 @@
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600&family=DM+Sans:wght@400;500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300..900;1,300..900&family=DM+Sans:wght@400;500;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -11,6 +12,8 @@
     --font-satoshi: 'Satoshi', sans-serif;
     --font-serif: 'Playfair Display', serif;
     --font-sans: 'DM Sans', sans-serif;
+    --font-inter: 'Inter', sans-serif;
+    --font-playfair: 'Playfair Display', serif;
 
     /* Base Font Specs */
     --font-size-base: 16px;

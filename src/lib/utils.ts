@@ -12,11 +12,11 @@ export function formatPrice(
     notation?: Intl.NumberFormatOptions["notation"];
   } = {}
 ) {
-  const { currency = "USD", notation = "standard" } = options;
+  const { currency = "INR", notation = "standard" } = options;
 
   const numericPrice = typeof price === "string" ? parseFloat(price) : Number(price);
 
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency,
     notation,

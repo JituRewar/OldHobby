@@ -153,7 +153,7 @@ export default function ProductFormClient({ categories, initialData }: ProductFo
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Base Price ($) *</label>
+                <label className="text-sm font-medium text-foreground">Base Price (₹) *</label>
                 <input
                   type="number"
                   step="0.01"
@@ -167,7 +167,7 @@ export default function ProductFormClient({ categories, initialData }: ProductFo
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Discount Price ($)</label>
+                <label className="text-sm font-medium text-foreground">Discount Price (₹)</label>
                 <input
                   type="number"
                   step="0.01"

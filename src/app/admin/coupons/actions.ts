@@ -144,7 +144,7 @@ export async function validateCoupon(code: string, subtotal: number) {
   if (coupon.minOrderValue && subtotal < Number(coupon.minOrderValue)) {
     return {
       success: false,
-      error: `Minimum order value of $${Number(coupon.minOrderValue).toFixed(2)} required for this coupon.`,
+      error: `Minimum order value of ₹${Number(coupon.minOrderValue).toFixed(2)} required for this coupon.`,
     };
   }
 

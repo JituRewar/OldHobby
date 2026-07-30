@@ -105,6 +105,7 @@ export function SiteHeader() {
             </Link>
           )}
 
+
           <button
             onClick={openCart}
             className="hover:text-accent transition-colors relative flex items-center"

@@ -129,6 +129,8 @@ export default async function ProductCatalogPage({
                   isFeatured: product.isFeatured,
                   category: product.category ? { name: product.category.name, slug: product.category.slug } : null,
                   images: product.images.map((img: any) => ({ url: img.url })),
+                  sku: product.sku,
+                  description: product.description,
                 }}
               />
             ))}

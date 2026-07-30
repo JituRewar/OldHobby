@@ -91,6 +91,8 @@ export default async function ProductDetailPage({
     discountPrice: product.discountPrice ? Number(product.discountPrice) : null,
     stockQuantity: product.stockQuantity,
     images: product.images.map((img) => ({ url: img.url, altText: img.altText })),
+    sku: product.sku,
+    description: product.description,
   };
 
   const formattedRelated = relatedProducts.map((p) => ({
@@ -103,65 +105,67 @@ export default async function ProductDetailPage({
     isFeatured: p.isFeatured,
     category: p.category ? { name: p.category.name, slug: p.category.slug } : null,
     images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
+    sku: p.sku,
+    description: p.description,
   }));
 
   const isSale = !!product.discountPrice && Number(product.discountPrice) < Number(product.basePrice);
   const isOutOfStock = product.stockQuantity <= 0;
 
   return (
-    <div className="space-y-12 font-body max-w-container-max mx-auto pt-28 pb-16 px-6 md:px-margin-desktop">
+    <div className="max-w-container-max mx-auto pt-32 pb-24 px-margin-mobile md:px-margin-desktop text-[#1B1B1B]">
       {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
-        <ChevronRight className="h-3 w-3" />
-        <Link href="/products" className="hover:text-foreground transition-colors">Catalog</Link>
+      <nav className="flex items-center gap-2.5 text-[10px] font-label uppercase tracking-widest text-[#5e5e5e] mb-12">
+        <Link href="/" className="hover:text-primary transition-colors">Home</Link>
+        <span className="opacity-40">/</span>
+        <Link href="/products" className="hover:text-primary transition-colors">Catalog</Link>
         {product.category && (
           <>
-            <ChevronRight className="h-3 w-3" />
-            <Link href={`/products?category=${product.category.slug}`} className="hover:text-foreground transition-colors">
+            <span className="opacity-40">/</span>
+            <Link href={`/products?category=${product.category.slug}`} className="hover:text-primary transition-colors">
               {product.category.name}
             </Link>
           </>
         )}
-        <ChevronRight className="h-3 w-3" />
-        <span className="text-foreground font-semibold truncate max-w-xs">{product.title}</span>
+        <span className="opacity-40">/</span>
+        <span className="text-primary font-bold truncate max-w-[120px] sm:max-w-xs">{product.title}</span>
       </nav>
 
       {/* Main PDP Grid (Gallery + Information Panel) */}
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid gap-12 lg:grid-cols-2 items-start">
         {/* Left Column: Image Gallery */}
         <ProductGallery images={formattedProduct.images} title={product.title} />
 
         {/* Right Column: Product Info */}
-        <div className="space-y-6">
-          <div className="space-y-2">
+        <div className="space-y-8 lg:pl-6">
+          <div className="space-y-3">
             {product.category && (
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">
+              <span className="font-label text-[10px] uppercase tracking-[0.3em] text-[#264e3d] font-bold block">
                 {product.category.name}
               </span>
             )}
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+            <h1 className="font-display text-4xl sm:text-5xl leading-tight font-normal text-primary">
               {product.title}
             </h1>
-            <p className="text-xs font-mono text-muted-foreground">SKU: {product.sku}</p>
+            <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#5e5e5e]">SKU: {product.sku}</p>
           </div>
 
           {/* Pricing & Stock Badges */}
-          <div className="flex items-baseline gap-3">
+          <div className="flex items-baseline gap-4">
             {isSale ? (
               <>
-                <span className="text-3xl font-black text-emerald-600">
+                <span className="font-display text-3xl font-normal text-primary">
                   {formatPrice(Number(product.discountPrice))}
                 </span>
-                <span className="text-lg text-muted-foreground line-through">
+                <span className="font-body text-base text-[#5e5e5e] line-through">
                   {formatPrice(Number(product.basePrice))}
                 </span>
-                <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-600">
+                <span className="rounded-full bg-[#264e3d]/10 px-3.5 py-1.5 text-[10px] font-label uppercase tracking-wider text-[#264e3d] font-bold">
                   Save {formatPrice(Number(product.basePrice) - Number(product.discountPrice))}
                 </span>
               </>
             ) : (
-              <span className="text-3xl font-black text-foreground">
+              <span className="font-display text-3xl font-normal text-primary">
                 {formatPrice(Number(product.basePrice))}
               </span>
             )}
@@ -170,15 +174,15 @@ export default async function ProductDetailPage({
           {/* Availability Badge */}
           <div>
             {isOutOfStock ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold text-destructive">
-                Sold Out — Out of Stock
+              <span className="inline-flex items-center gap-2 rounded-full bg-rose-500/10 px-3.5 py-1.5 text-[10px] font-label uppercase tracking-widest text-rose-600 font-bold">
+                Sold Out
               </span>
             ) : product.stockQuantity <= 5 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-600">
-                <Sparkles className="h-3.5 w-3.5" /> Low Stock: Only {product.stockQuantity} Left
+              <span className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-3.5 py-1.5 text-[10px] font-label uppercase tracking-widest text-amber-600 font-bold">
+                Low Stock — Only {product.stockQuantity} Left
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-600">
+              <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3.5 py-1.5 text-[10px] font-label uppercase tracking-widest text-[#264e3d] font-bold">
                 In Stock & Ready to Ship
               </span>
             )}
@@ -188,22 +192,22 @@ export default async function ProductDetailPage({
           <PdpInteractivePanel product={formattedProduct} />
 
           {/* Value Props & Trust Checks */}
-          <div className="rounded-2xl bg-muted/40 p-4 border border-border space-y-3 text-xs text-muted-foreground">
-            <div className="flex items-center gap-2.5 text-foreground font-semibold">
-              <ShieldCheck className="h-4 w-4 text-primary" /> Inspected Vintage Authenticity Guarantee
+          <div className="rounded-[28px] bg-white border border-primary/5 p-8 space-y-4 text-[12px] text-[#5e5e5e] shadow-[0_4px_30px_rgba(0,0,0,0.01)]">
+            <div className="flex items-center gap-3 font-semibold text-primary">
+              <ShieldCheck className="h-4 w-4 text-[#264e3d]" /> Inspected Vintage Authenticity Guarantee
             </div>
-            <div className="flex items-center gap-2.5 text-foreground font-semibold">
-              <Truck className="h-4 w-4 text-primary" /> Ships in Shock-Proof Archival Packaging
+            <div className="flex items-center gap-3 font-semibold text-primary">
+              <Truck className="h-4 w-4 text-[#264e3d]" /> Ships in Shock-Proof Archival Packaging
             </div>
-            <div className="flex items-center gap-2.5 text-foreground font-semibold">
-              <RefreshCw className="h-4 w-4 text-primary" /> 30-Day Inspection Return Window
+            <div className="flex items-center gap-3 font-semibold text-primary">
+              <RefreshCw className="h-4 w-4 text-[#264e3d]" /> 30-Day Inspection Return Window
             </div>
           </div>
 
           {/* Description Section */}
-          <div className="space-y-2 pt-4 border-t border-border">
-            <h3 className="font-bold text-sm text-foreground">Product Details & Specs</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+          <div className="space-y-4 pt-8 border-t border-primary/10">
+            <h3 className="font-display text-lg text-primary font-normal">Product Details & Specs</h3>
+            <p className="font-body text-sm text-secondary font-light leading-relaxed whitespace-pre-line">
               {product.description}
             </p>
           </div>
@@ -212,11 +216,14 @@ export default async function ProductDetailPage({
 
       {/* Related Products Section */}
       {formattedRelated.length > 0 && (
-        <section className="space-y-6 pt-12 border-t border-border">
-          <h2 className="text-2xl font-extrabold text-foreground tracking-tight">
-            Related Items in {product.category?.name}
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+        <section className="space-y-12 pt-24 border-t border-primary/10 mt-16">
+          <div className="text-center md:text-left">
+            <span className="font-label text-[10px] uppercase tracking-[0.4em] text-[#5e5e5e] mb-4 block font-bold">Related Pieces</span>
+            <h2 className="font-display text-3xl md:text-4xl italic font-normal text-primary">
+              More from {product.category?.name}
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             {formattedRelated.map((related) => (
               <ProductCard key={related.id} product={related} />
             ))}

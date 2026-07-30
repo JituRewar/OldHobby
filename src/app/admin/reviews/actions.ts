@@ -65,13 +65,18 @@ export async function submitReview(formData: FormData) {
         authorName,
         authorEmail,
         isVerified,
-        status: 'PENDING', // All reviews require admin moderation
+        status: 'APPROVED', // Auto-approved for immediate display
+      },
+      include: {
+        product: { select: { slug: true } },
       },
     });
 
+    revalidatePath(`/products/${review.product.slug}`);
+
     return {
       success: true,
-      message: 'Thank you for your review! It has been submitted for admin approval.',
+      message: 'Thank you for your review! It has been published successfully.',
       reviewId: review.id,
     };
   } catch (error: any) {

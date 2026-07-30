@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Upload, X, Star, Link as LinkIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -20,6 +20,8 @@ export function ImageUploader({ initialImages = [], onChange }: ImageUploaderPro
   const [images, setImages] = useState<ImageItem[]>(initialImages);
   const [urlInput, setUrlInput] = useState('');
   const [showUrlInput, setShowUrlInput] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const updateImages = (newImages: ImageItem[]) => {
     setImages(newImages);
@@ -37,6 +39,42 @@ export function ImageUploader({ initialImages = [], onChange }: ImageUploaderPro
     updateImages(updated);
     setUrlInput('');
     setShowUrlInput(false);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (data.url) {
+        const newImage: ImageItem = {
+          url: data.url,
+          altText: file.name.split('.')[0] || 'Uploaded image',
+          displayOrder: images.length,
+        };
+        updateImages([...images, newImage]);
+      } else {
+        alert(data.error || 'Failed to upload image.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error uploading image.');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   const handleRemove = (index: number) => {
@@ -109,17 +147,38 @@ export function ImageUploader({ initialImages = [], onChange }: ImageUploaderPro
         ))}
 
         {/* Add Image Box */}
-        <div className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center justify-center p-4 text-center bg-muted/20">
-          <Upload className="h-6 w-6 text-muted-foreground mb-2" />
-          <p className="text-xs text-muted-foreground mb-2">Add Image</p>
+        <div className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center justify-center p-4 text-center bg-muted/20 gap-2">
+          <Upload className="h-5 w-5 text-muted-foreground" />
+          <p className="text-xs text-muted-foreground font-medium">Add Image</p>
+          
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept="image/*"
+            className="hidden"
+            onChange={handleFileUpload}
+            disabled={uploading}
+          />
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="text-xs w-full"
+          >
+            {uploading ? 'Uploading...' : 'Upload File'}
+          </Button>
+
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setShowUrlInput(!showUrlInput)}
-            className="text-xs"
+            className="text-xs w-full"
+            disabled={uploading}
           >
-            <LinkIcon className="mr-1 h-3 w-3" /> Add Image URL
+            <LinkIcon className="mr-1 h-3 w-3" /> Link URL
           </Button>
         </div>
       </div>

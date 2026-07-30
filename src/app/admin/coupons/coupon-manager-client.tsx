@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { createCoupon, toggleCouponStatus, deleteCoupon } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tag, Plus, Trash2, CheckCircle2, XCircle, AlertCircle, Percent, DollarSign, Truck } from 'lucide-react';
+import { Tag, Plus, Trash2, CheckCircle2, XCircle, AlertCircle, Percent, IndianRupee, Truck } from 'lucide-react';
 
 interface CouponItem {
   id: string;
@@ -98,7 +98,7 @@ export function CouponManagerClient({ coupons }: { coupons: CouponItem[] }) {
                     name="discountType"
                     className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:ring-2 focus:ring-primary"
                   >
-                    <option value="FLAT_AMOUNT">Flat Dollar Amount ($)</option>
+                    <option value="FLAT_AMOUNT">Flat Rupee Amount (₹)</option>
                     <option value="PERCENTAGE">Percentage (%)</option>
                     <option value="FREE_SHIPPING">Free Shipping</option>
                   </select>
@@ -111,13 +111,13 @@ export function CouponManagerClient({ coupons }: { coupons: CouponItem[] }) {
                     type="number"
                     step="0.01"
                     required
-                    placeholder="e.g. 15.00"
+                    placeholder="e.g. 150.00"
                     className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-foreground mb-1">Minimum Order Value ($)</label>
+                  <label className="block text-xs font-extrabold text-foreground mb-1">Minimum Order Value (₹)</label>
                   <input
                     name="minOrderValue"
                     type="number"
@@ -169,7 +169,7 @@ export function CouponManagerClient({ coupons }: { coupons: CouponItem[] }) {
             <div className="text-center py-12 text-sm text-muted-foreground space-y-2">
               <Tag className="h-10 w-10 mx-auto text-muted-foreground/40" />
               <p className="font-bold text-foreground">No coupons created yet</p>
-              <p className="text-xs">Click "Create New Coupon" to offer instant discounts at checkout.</p>
+              <p className="text-xs">Click &quot;Create New Coupon&quot; to offer instant discounts at checkout.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -193,17 +193,17 @@ export function CouponManagerClient({ coupons }: { coupons: CouponItem[] }) {
                       <td className="py-3.5 px-4 font-semibold">
                         <div className="flex items-center gap-1.5">
                           {coupon.discountType === 'PERCENTAGE' && <Percent className="h-3.5 w-3.5 text-blue-600" />}
-                          {coupon.discountType === 'FLAT_AMOUNT' && <DollarSign className="h-3.5 w-3.5 text-emerald-600" />}
+                          {coupon.discountType === 'FLAT_AMOUNT' && <IndianRupee className="h-3.5 w-3.5 text-emerald-600" />}
                           {coupon.discountType === 'FREE_SHIPPING' && <Truck className="h-3.5 w-3.5 text-amber-600" />}
                           <span>
                             {coupon.discountType === 'PERCENTAGE' && `${coupon.discountValue}% OFF`}
-                            {coupon.discountType === 'FLAT_AMOUNT' && `$${coupon.discountValue.toFixed(2)} OFF`}
+                            {coupon.discountType === 'FLAT_AMOUNT' && `₹${coupon.discountValue.toFixed(2)} OFF`}
                             {coupon.discountType === 'FREE_SHIPPING' && 'Free Shipping'}
                           </span>
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-muted-foreground">
-                        {coupon.minOrderValue ? `$${coupon.minOrderValue.toFixed(2)}` : 'None'}
+                        {coupon.minOrderValue ? `₹${coupon.minOrderValue.toFixed(2)}` : 'None'}
                       </td>
                       <td className="py-3.5 px-4 text-muted-foreground">
                         {coupon.usedCount} {coupon.usageLimit ? `/ ${coupon.usageLimit}` : 'uses'}

@@ -126,7 +126,7 @@ export function ReviewModerationClient({ reviews }: { reviews: ReviewItem[] }) {
                   </div>
 
                   <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
-                    "{review.comment}"
+                    &quot;{review.comment}&quot;
                   </p>
 
                   <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">

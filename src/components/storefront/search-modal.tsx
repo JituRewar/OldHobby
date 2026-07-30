@@ -75,7 +75,7 @@ export function SearchModal({
 
           {!loading && query && results.length === 0 && (
             <p className="text-xs font-label uppercase tracking-widest text-secondary py-6 text-center">
-              No matching silhouettes found for "{query}".
+              No matching silhouettes found for &quot;{query}&quot;.
             </p>
           )}
 

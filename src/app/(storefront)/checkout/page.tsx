@@ -23,16 +23,16 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
+
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
     return <div className="h-64 rounded-3xl bg-card border border-border animate-pulse" />;
   }
-
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
-  const [couponError, setCouponError] = useState('');
-  const [couponLoading, setCouponLoading] = useState(false);
 
   const currentSubtotal = subtotal();
   const shippingEstimate = currentSubtotal >= 150 || currentSubtotal === 0 || appliedCoupon?.code === 'FREESHIP' ? 0 : 15;
@@ -244,7 +244,7 @@ export default function CheckoutPage() {
                 {couponError && <p className="text-[11px] font-bold text-destructive">{couponError}</p>}
                 {appliedCoupon && (
                   <p className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                    ✓ Coupon "{appliedCoupon.code}" applied successfully!
+                    ✓ Coupon &quot;{appliedCoupon.code}&quot; applied successfully!
                   </p>
                 )}
               </div>

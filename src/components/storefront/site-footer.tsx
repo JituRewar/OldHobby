@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Instagram, Twitter, Youtube } from 'lucide-react';
 
 export function SiteFooter() {
   return (
@@ -14,14 +15,32 @@ export function SiteFooter() {
             Redefining the basics through high-material intentionality and quiet luxury. Based in India.
           </p>
           <div className="flex gap-6">
-            <a className="text-primary/60 hover:text-accent transition-colors" href="#" aria-label="Website">
-              <span className="material-symbols-outlined !text-lg">public</span>
+            <a
+              className="text-primary/60 hover:text-accent transition-colors"
+              href="https://www.instagram.com/jitu_rewar?igsh=YXRtZXJtdmZkZXFr&utm_source=qr"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+            >
+              <Instagram className="h-4.5 w-4.5" />
             </a>
-            <a className="text-primary/60 hover:text-accent transition-colors" href="#" aria-label="Instagram">
-              <span className="material-symbols-outlined !text-lg">photo_camera</span>
+            <a
+              className="text-primary/60 hover:text-accent transition-colors"
+              href="https://x.com/Harsh_Popat05"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Twitter"
+            >
+              <Twitter className="h-4.5 w-4.5" />
             </a>
-            <a className="text-primary/60 hover:text-accent transition-colors" href="#" aria-label="Email">
-              <span className="material-symbols-outlined !text-lg">alternate_email</span>
+            <a
+              className="text-primary/60 hover:text-accent transition-colors"
+              href="https://www.youtube.com/@Jitu_Rewar"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="YouTube"
+            >
+              <Youtube className="h-4.5 w-4.5" />
             </a>
           </div>
         </div>
@@ -53,21 +72,44 @@ export function SiteFooter() {
           <h4 className="font-label text-[10px] uppercase tracking-[0.3em] text-primary mb-10 font-semibold">
             Support
           </h4>
-          <ul className="space-y-5">
-            <li>
-              <Link className="font-label text-[10px] uppercase tracking-[0.2em] text-secondary hover:text-accent transition-colors" href="/account">
-                Shipping
-              </Link>
+          <ul className="space-y-4 font-body text-xs font-light text-secondary">
+            <li className="group flex items-center gap-2">
+              <span className="material-symbols-outlined text-sm opacity-60 group-hover:opacity-100 group-hover:text-primary transition-all duration-300">
+                mail
+              </span>
+              <a
+                href="mailto:jiturewar9@gmail.com"
+                className="hover:text-primary transition-colors duration-300 relative after:absolute after:bottom-0 after:left-0 after:h-[1px] after:w-0 after:bg-primary after:transition-all group-hover:after:w-full"
+              >
+                jiturewar9@gmail.com
+              </a>
             </li>
-            <li>
-              <Link className="font-label text-[10px] uppercase tracking-[0.2em] text-secondary hover:text-accent transition-colors" href="/account">
-                Returns
-              </Link>
+            <li className="group flex items-center gap-2">
+              <span className="material-symbols-outlined text-sm opacity-60 group-hover:opacity-100 group-hover:text-primary transition-all duration-300">
+                mail
+              </span>
+              <a
+                href="mailto:musichk61@gmail.com"
+                className="hover:text-primary transition-colors duration-300 relative after:absolute after:bottom-0 after:left-0 after:h-[1px] after:w-0 after:bg-primary after:transition-all group-hover:after:w-full"
+              >
+                musichk61@gmail.com
+              </a>
             </li>
-            <li>
-              <Link className="font-label text-[10px] uppercase tracking-[0.2em] text-secondary hover:text-accent transition-colors" href="/wishlist">
-                Wishlist
-              </Link>
+            <li className="group flex items-center gap-2 pt-2">
+              <span className="material-symbols-outlined text-sm text-emerald-600 opacity-80 group-hover:opacity-100 transition-opacity">
+                chat
+              </span>
+              <a
+                href="https://wa.me/919624834116?text=Hello%20OldHobby!%20I%20need%20support%20with%20my%20order."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-label text-[10px] uppercase tracking-wider text-[#264e3d] hover:text-[#1b1b1b] font-bold transition-colors duration-300 flex items-center gap-1 group-hover:translate-x-1 transition-transform"
+              >
+                WhatsApp Support
+                <span className="material-symbols-outlined text-[12px] font-extrabold">
+                  arrow_outward
+                </span>
+              </a>
             </li>
           </ul>
         </div>
@@ -95,10 +137,6 @@ export function SiteFooter() {
         <p className="font-label text-[9px] uppercase tracking-[0.2em] text-primary/40">
           © {new Date().getFullYear()} OLDHOBBY. ALL RIGHTS RESERVED.
         </p>
-        <div className="flex gap-8">
-          <span className="font-label text-[9px] uppercase tracking-[0.2em] text-primary/40">INR (₹)</span>
-          <span className="font-label text-[9px] uppercase tracking-[0.2em] text-primary/40">INDIA</span>
-        </div>
       </div>
     </footer>
   );

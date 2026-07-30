@@ -124,11 +124,6 @@ export default async function OrderSuccessPage({
             <ShoppingBag className="mr-2 h-4 w-4" /> Continue Shopping
           </Link>
         </Button>
-        <Button asChild variant="outline" size="lg" className="font-semibold">
-          <Link href="/admin/orders">
-            <ShieldCheck className="mr-2 h-4 w-4" /> View in Admin Orders Hub
-          </Link>
-        </Button>
       </div>
     </div>
   );

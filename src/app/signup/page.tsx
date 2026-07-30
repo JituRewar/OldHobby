@@ -8,6 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { UserPlus, ArrowLeft, Mail, Key, User, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
+import { registerUser } from '@/lib/auth/credentialsActions';
+
 function SignupForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -22,12 +24,20 @@ function SignupForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (!name || !email || !password) return;
 
     setLoading(true);
     setError('');
 
     try {
+      // Create user in DB
+      const regRes = await registerUser({ name, email, password });
+      if (!regRes.success) {
+        setError(regRes.error || 'Failed to register user.');
+        setLoading(false);
+        return;
+      }
+
       // Sign in using NextAuth Credentials provider
       const res = await signIn('credentials', {
         email,
@@ -37,7 +47,7 @@ function SignupForm() {
       });
 
       if (res?.error) {
-        setError('Failed to create account. Please check your credentials.');
+        setError(res.error === 'CredentialsSignin' ? 'Invalid credentials.' : res.error);
         setLoading(false);
       } else if (res?.url) {
         const whitelist = ['jiturewar9@gmail.com', 'partner@oldhobby.com', 'admin@oldhobby.com'];

@@ -71,27 +71,27 @@ export function AddToCartButton({
       onClick={handleAddToCart}
       disabled={isOutOfStock}
       aria-label={added ? 'Added to Cart' : isOutOfStock ? 'Sold Out' : `Add ${product.title} to cart`}
-      className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-extrabold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#D97706] focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed ${
+      className={`relative inline-flex items-center justify-center gap-2 rounded-[2px] px-8 py-4.5 text-[11px] font-label uppercase tracking-[0.2em] transition-all duration-300 focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed ${
         added
-          ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-600 font-black'
+          ? 'bg-[#264e3d] text-white'
           : isOutOfStock
-          ? 'bg-[#F1F5F9] border border-[#E2E8F0] text-[#94A3B8]'
-          : 'bg-[#D97706] text-white hover:bg-[#B45309] shadow-sm active:scale-95'
+          ? 'bg-neutral-100 text-neutral-400 border border-neutral-200/50'
+          : 'bg-primary text-white hover:bg-[#264e3d]'
       } ${className}`}
     >
       {added ? (
         <>
-          <Check className="h-3.5 w-3.5 text-emerald-600" /> Added to Cart
+          <Check className="h-3.5 w-3.5" /> Added to Bag
         </>
       ) : isOutOfStock ? (
         'Sold Out'
       ) : !session?.user ? (
         <>
-          <Lock size={13} className="opacity-80" /> Sign In & Add to Cart
+          <Lock size={12} className="opacity-80" /> Sign In & Add to Bag
         </>
       ) : (
         <>
-          <IconsaxBag size={14} /> Add to Cart
+          <IconsaxBag size={13} /> Add to Bag
         </>
       )}
     </button>

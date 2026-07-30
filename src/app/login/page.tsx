@@ -14,13 +14,14 @@ function LoginForm() {
   const callbackUrl = searchParams.get('callbackUrl') || '/admin';
 
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email || !password) return;
 
     setLoading(true);
     setError('');
@@ -28,12 +29,13 @@ function LoginForm() {
     try {
       const res = await signIn('credentials', {
         email,
+        password,
         redirect: false,
         callbackUrl,
       });
 
       if (res?.error) {
-        setError('Failed to sign in. Please check your email.');
+        setError(res.error === 'CredentialsSignin' ? 'Invalid email or password.' : res.error);
         setLoading(false);
       } else if (res?.url) {
         // Whitelisted admins route to /admin, customers route to callbackUrl or /products
@@ -142,9 +144,21 @@ function LoginForm() {
             <input
               id="password"
               type="password"
+              required
               placeholder="••••••••"
-              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] transition-all"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] transition-all"
             />
+          </div>
+
+          <div className="text-right">
+            <Link
+              href="/forgot-password"
+              className="text-xs font-extrabold text-[#D97706] hover:underline"
+            >
+              Forgot Password?
+            </Link>
           </div>
 
           <Button
@@ -158,12 +172,12 @@ function LoginForm() {
 
         <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-[11px] text-[#64748B]">
           <p className="font-bold text-[#1E293B] mb-0.5">Testing Access:</p>
-          Admin emails (<span className="font-mono text-[#D97706]">admin@oldhobby.com</span>) auto-route to Admin Portal. Any customer email grants storefront access.
+          First login for whitelisted admins (<span className="font-mono text-[#D97706]">admin@oldhobby.com</span>) sets your password in the database. Customer emails must register first.
         </div>
 
         <div className="pt-2 text-center space-y-2">
           <p className="text-xs font-medium text-[#64748B]">
-            Don't have an account yet?{' '}
+            Don&apos;t have an account yet?{' '}
             <Link href="/signup" className="font-extrabold text-[#D97706] hover:underline">
               Create Account
             </Link>

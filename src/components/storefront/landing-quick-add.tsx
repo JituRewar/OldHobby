@@ -2,6 +2,8 @@
 
 import { useCartStore } from '@/lib/store/cart-store';
 import { useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 interface LandingQuickAddProps {
   product: {
@@ -16,6 +18,8 @@ interface LandingQuickAddProps {
 }
 
 export function LandingQuickAdd({ product }: LandingQuickAddProps) {
+  const { data: session } = useSession();
+  const router = useRouter();
   const addItem = useCartStore((state) => state.addItem);
   const openCart = useCartStore((state) => state.openCart);
   const [added, setAdded] = useState(false);
@@ -26,6 +30,12 @@ export function LandingQuickAdd({ product }: LandingQuickAddProps) {
   function handleQuickAdd(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
+
+    // Check if user is logged in
+    if (!session) {
+      router.push('/login?callbackUrl=' + encodeURIComponent(window.location.pathname));
+      return;
+    }
 
     addItem({
       productId: product.id,
@@ -46,10 +56,10 @@ export function LandingQuickAdd({ product }: LandingQuickAddProps) {
       onClick={handleQuickAdd}
       disabled={product.stockQuantity <= 0}
       className={`absolute bottom-0 left-0 right-0 py-4 font-label text-[10px] uppercase tracking-[0.25em] transition-all transform translate-y-full group-hover:translate-y-0 opacity-0 group-hover:opacity-100 ${
-        added ? 'bg-accent text-white' : 'bg-primary text-white hover:bg-accent'
+        added ? 'bg-[#264e3d] text-white' : 'bg-primary text-white hover:bg-[#264e3d]'
       }`}
     >
-      {product.stockQuantity <= 0 ? 'Out of Stock' : added ? 'Added to Cart ✓' : 'Quick Add'}
+      {product.stockQuantity <= 0 ? 'Out of Stock' : added ? 'Added to Cart ✓' : 'Quick Add +'}
     </button>
   );
 }

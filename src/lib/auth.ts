@@ -1,6 +1,8 @@
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
+import { prisma } from '@/lib/prisma';
+import { hashPassword, verifyPassword } from '@/lib/auth/passwordUtils';
 
 export function isWhitelistedAdmin(email?: string | null): boolean {
   if (!email) return false;
@@ -25,16 +27,68 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
-        if (!credentials?.email) {
-          return null;
+        if (!credentials?.email || !credentials?.password) {
+          throw new Error('Please enter both email and password.');
         }
 
         const email = credentials.email.trim().toLowerCase();
+        const password = credentials.password;
+        const isWhitelisted = isWhitelistedAdmin(email);
+
+        // Fetch user from DB
+        let user = await prisma.user.findUnique({
+          where: { email },
+        });
+
+        if (isWhitelisted) {
+          if (!user) {
+            // First time login for whitelisted admin -> Create user and save password
+            const passwordHash = hashPassword(password);
+            user = await prisma.user.create({
+              data: {
+                email,
+                name: email.split('@')[0],
+                passwordHash,
+                role: 'ADMIN',
+              },
+            });
+            console.log(`[AUTH] Whitelisted Admin "${email}" registered on first login.`);
+          } else if (!user.passwordHash) {
+            // User exists but has no password (e.g. Google-registered) -> Set password
+            const passwordHash = hashPassword(password);
+            user = await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                passwordHash,
+                role: 'ADMIN',
+              },
+            });
+            console.log(`[AUTH] Whitelisted Admin "${email}" password set on first credentials login.`);
+          } else {
+            // Admin exists with password -> Verify password
+            const isMatch = verifyPassword(password, user.passwordHash);
+            if (!isMatch) {
+              throw new Error('Incorrect password. Access denied.');
+            }
+          }
+        } else {
+          // Regular Customer -> Must be registered
+          if (!user) {
+            throw new Error('No account found with this email. Please register first.');
+          }
+          if (!user.passwordHash) {
+            throw new Error('This account was created via Google. Please log in with Google.');
+          }
+          const isMatch = verifyPassword(password, user.passwordHash);
+          if (!isMatch) {
+            throw new Error('Incorrect password. Access denied.');
+          }
+        }
 
         return {
-          id: `user-${email}`,
-          name: email.split('@')[0],
-          email: email,
+          id: user.id,
+          name: user.name || email.split('@')[0],
+          email: user.email,
         };
       },
     }),
